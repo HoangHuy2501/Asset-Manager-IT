@@ -22,6 +22,7 @@
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.12.1",
-    "mssql": "^11.0.1"
+    "mssql": "^11.0.1",
+    "swagger-ui-express": "5.0.1"
   }
 }
