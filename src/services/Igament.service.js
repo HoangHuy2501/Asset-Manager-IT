@@ -1,7 +1,7 @@
 const IgamentRepository = require('../repository/Igament.repository')
 
 class IgamentService {
-    // dashboad card count báo phế máy trong igament
+    //dashboad card count báo phế máy trong igament
     async CountMachinesModel() {
         try {
             const [CountMachinesModel, CountMachinesModelScrap] = await Promise.all([
