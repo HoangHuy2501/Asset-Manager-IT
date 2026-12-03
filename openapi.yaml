@@ -4,14 +4,10 @@ info:
   version: 1.0.0
   description: |
     Tài liệu cho các API được đăng ký trong app.js.
-    Mở tệp này trong Swagger Editor để xem tài liệu. Khi gọi API, dùng địa chỉ
-    của backend đang chạy và cổng PORT đã cấu hình.
+    Mở /api-docs trên backend đang chạy để xem và gọi thử API.
 servers:
-  - url: http://localhost:{port}
-    description: Backend cục bộ
-    variables:
-      port:
-        default: '3000'
+  - url: /
+    description: Backend đang phục vụ Swagger UI
 tags:
   - name: Dashboard
     description: Thống kê thiết bị IT
