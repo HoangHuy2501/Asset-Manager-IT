@@ -49,11 +49,14 @@ async function startServer() {
         const { port } = server.address();
         const host = useNgrok ? "127.0.0.1" : "localhost";
         console.log(`🚀 Server running at http://${host}:${port}`);
+        console.log(`Swagger UI: http://${host}:${port}/api-docs/`);
 
         if (useNgrok) {
             const { startNgrok } = require("./ngrok");
             const listener = await startNgrok(port);
-            console.log(`Public: ${listener.url()}`);
+            const publicUrl = listener.url();
+            console.log(`Public: ${publicUrl}`);
+            console.log(`Swagger UI (ngrok): ${new URL("/api-docs/", publicUrl).href}`);
 
             let shuttingDown = false;
             async function shutdown() {
