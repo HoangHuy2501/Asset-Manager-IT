@@ -13,6 +13,15 @@ Sau khi API kết nối được SQL Server, terminal sẽ in `Public: https://.
 
 Kiến trúc bám theo phong cách repo GitHub của bạn: **Router → Controller → Service → Repository → SQL Server**. Tên các file theo kiểu `UserController.js`, `UserServices.js`, `UserRepository.js`, `usersRoutes.js`, middleware `authenticate`, `authorize`, `errorHandler`, `ApiError`, `ApiSuccess`.
 
+## Swagger UI
+
+Chạy `npm install` và `npm start` với cấu hình SQL Server hiện tại. Mở
+[Swagger UI](http://localhost:3000/api-docs/) và dùng **Try it out → Execute**
+để gọi thử API. Nếu đặt `PORT` khác, dùng cổng đó trong URL. Khi chạy
+`npm run start:public`, mở đường dẫn `/api-docs/` trên URL ngrok in ở terminal.
+
+Swagger UI gọi API trên cùng địa chỉ backend mà bạn dùng để mở trang.
+
 ## 1. Chạy mock ngay (KHÔNG cần DB)
 
 Yêu cầu Node.js >=20. Chạy:

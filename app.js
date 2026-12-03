@@ -2,6 +2,8 @@
 require("dotenv").config();
 
 const express = require("express");
+const path = require("node:path");
+const swaggerUi = require("swagger-ui-express");
 const cors = require("cors");
 const logger = require("morgan");
 const { once } = require("node:events");
@@ -17,6 +19,16 @@ app.use(cors());
 app.use(logger("dev"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+// Swagger UI
+app.get("/api-docs/openapi.yaml", (req, res) => {
+    res.sendFile(path.join(__dirname, "openapi.yaml"));
+});
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(null, {
+    swaggerOptions: {
+        url: "/api-docs/openapi.yaml",
+        validatorUrl: null
+    }
+}));
 // router
 app.use('/api', DashboardRouter);
 app.use('/api/Igament', IgamentRouter)

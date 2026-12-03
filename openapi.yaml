@@ -1,0 +1,150 @@
+openapi: 3.0.3
+info:
+  title: Asset Manager IT API
+  version: 1.0.0
+  description: |
+    Tài liệu cho các API được đăng ký trong app.js.
+    Mở /api-docs trên backend đang chạy để xem và gọi thử API.
+servers:
+  - url: /
+    description: Backend đang phục vụ Swagger UI
+tags:
+  - name: Dashboard
+    description: Thống kê thiết bị IT
+  - name: Igament
+    description: Thống kê máy IW200 và IW300
+paths:
+  /api/dashboard:
+    get:
+      operationId: getDashboardDeviceTotals
+      tags: [Dashboard]
+      summary: Lấy số lượng thiết bị IT theo trạng thái
+      description: Đếm thiết bị có mã bắt đầu bằng 915 hoặc IT0.
+      security: []
+      responses:
+        '200':
+          description: Tổng số thiết bị và số lượng theo từng trạng thái.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DashboardTotals'
+              example:
+                success: true
+                message: dashboard
+                data:
+                  SumDevice: 120
+                  SumActive: 90
+                  SumObsoleteEquipment: 15
+                  SumWaitObsoleteEquipment: 10
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/Igament/count:
+    get:
+      operationId: getIgamentMachineCounts
+      tags: [Igament]
+      summary: Lấy số lượng máy IW200 và IW300
+      description: |
+        Thống kê máy có mã bắt đầu bằng 915 hoặc IT0 và có thông số chứa
+        IW200 hoặc IW300. API trả về một mảng gồm một phần tử.
+      security: []
+      responses:
+        '200':
+          description: Thống kê máy đang hoạt động, đã phế và trong kho.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        minItems: 1
+                        maxItems: 1
+                        items:
+                          $ref: '#/components/schemas/IgamentTotals'
+              examples:
+                withDisposed:
+                  summary: Có kết quả đếm máy đã phế
+                  value:
+                    success: true
+                    message: dashboard
+                    data:
+                      - Total_Active: 28
+                        Total_Disposed: 4
+                        Total_In_WHS: 0
+                withoutDisposed:
+                  summary: Không có nhóm máy đã phế
+                  value:
+                    success: true
+                    message: dashboard
+                    data:
+                      - Total_Active: 28
+                        Total_In_WHS: 0
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+components:
+  schemas:
+    SuccessResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+          enum: [dashboard]
+        data:
+          description: Dữ liệu trả về của API.
+    DashboardTotals:
+      type: object
+      required: [SumDevice, SumActive, SumObsoleteEquipment, SumWaitObsoleteEquipment]
+      properties:
+        SumDevice:
+          type: integer
+          minimum: 0
+          description: Tổng thiết bị thuộc phạm vi thống kê, bao gồm mọi trạng thái.
+        SumActive:
+          type: integer
+          minimum: 0
+          description: Thiết bị đang hoạt động (trạng thái 13).
+        SumObsoleteEquipment:
+          type: integer
+          minimum: 0
+          description: Thiết bị đã phế (trạng thái 17).
+        SumWaitObsoleteEquipment:
+          type: integer
+          minimum: 0
+          description: Thiết bị chờ phế (trạng thái 16).
+    IgamentTotals:
+      type: object
+      required: [Total_Active, Total_In_WHS]
+      properties:
+        Total_Active:
+          type: integer
+          minimum: 0
+          description: Tổng số máy đang hoạt động (trạng thái 13) của cả hai model.
+        Total_Disposed:
+          type: integer
+          minimum: 0
+          description: |
+            Số máy đã phế (trạng thái 17) của nhóm model đầu tiên do truy vấn
+            trả về. Truy vấn không quy định thứ tự nhóm. Trường này vắng mặt
+            khi truy vấn không trả về nhóm nào.
+        Total_In_WHS:
+          type: integer
+          enum: [0]
+          description: Giá trị cố định của API hiện tại.
+  responses:
+    InternalServerError:
+      description: Lỗi nội bộ khi xử lý yêu cầu, ví dụ khi truy vấn cơ sở dữ liệu thất bại.
+      content:
+        text/html:
+          schema:
+            type: string
