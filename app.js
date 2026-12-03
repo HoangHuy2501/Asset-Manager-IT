@@ -3,81 +3,73 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const helmet = require("helmet");
-const morgan = require("morgan");
-
+const logger = require("morgan");
+const { once } = require("node:events");
+const database = require("./src/config/connectData");
+var DashboardRouter = require('./src/routes/Dashboard.router')
+var IgamentRouter = require('./src/routes/Igament.router')
 const app = express();
+const PORT = Number(process.env.PORT || 3000);
+const useNgrok = process.argv.includes("--ngrok");
 
-// ================= CONFIG =================
-const PORT = Number(process.env.PORT) || 3000;
-const USE_MOCK = process.env.USE_MOCK === "true";
-
-// ================= MIDDLEWARE =================
-app.use(helmet());
+// Middleware
 app.use(cors());
-app.use(morgan("dev"));
-
+app.use(logger("dev"));
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-// ================= ROUTES =================
-app.get("/health", (req, res) => {
-    res.status(200).json({
-        success: true,
-        message: "Server is running",
-        mode: USE_MOCK ? "MOCK" : "SQL_SERVER",
-    });
-});
-
-// Import routes
-// Giữ nguyên đường dẫn import theo cấu trúc project của bạn
-const authRoutes = require("./src/routes/authRoutes");
-const usersRoutes = require("./src/routes/usersRoutes");
-
-app.use("/api/auth", authRoutes);
-app.use("/api/users", usersRoutes);
-
-// ================= ERROR HANDLING =================
-const errorHandler = require("./src/middlewares/errorHandler");
-
-// 404 Handler
-app.use((req, res, next) => {
-    res.status(404).json({
-        success: false,
-        message: `API ${req.originalUrl} not found`,
-    });
-});
-
-// Global Error Handler
-app.use(errorHandler);
-
-// ================= START SERVER =================
+app.use(express.urlencoded({ extended: false }));
+// router
+app.use('/api', DashboardRouter);
+app.use('/api/Igament', IgamentRouter)
+// Start Server
 async function startServer() {
     try {
-        // Chỉ cần kết nối database khi không dùng MOCK
-        if (!USE_MOCK) {
-            const { getPool } = require("./src/config/database");
-            await getPool();
-            console.log("✅ SQL Server connected successfully");
-        } else {
-            console.log("✅ Running with MOCK DATA");
+        if (useNgrok && !process.env.NGROK_AUTHTOKEN?.trim()) {
+            throw new Error("Missing NGROK_AUTHTOKEN in .env");
         }
 
-        app.listen(PORT, () => {
-            console.log("=================================");
-            console.log("🚀 Backend Server Started");
-            console.log(`🌐 URL: http://localhost:${PORT}`);
-            console.log(`📦 Mode: ${USE_MOCK ? "MOCK" : "SQL SERVER"}`);
-            console.log("=================================");
-        });
+        await database.getPool();
+
+        console.log("✅ SQL Server connected successfully");
+
+        const server = useNgrok ? app.listen(PORT, "127.0.0.1") : app.listen(PORT);
+        await once(server, "listening");
+
+        const { port } = server.address();
+        const host = useNgrok ? "127.0.0.1" : "localhost";
+        console.log(`🚀 Server running at http://${host}:${port}`);
+
+        if (useNgrok) {
+            const { startNgrok } = require("./ngrok");
+            const listener = await startNgrok(port);
+            console.log(`Public: ${listener.url()}`);
+
+            let shuttingDown = false;
+            async function shutdown() {
+                if (shuttingDown) return;
+                shuttingDown = true;
+                try {
+                    try {
+                        await listener.close();
+                    } finally {
+                        await new Promise((resolve) => server.close(resolve));
+                        await database.closePool();
+                    }
+                } catch (error) {
+                    console.error("Shutdown failed:", error.message);
+                    process.exitCode = 1;
+                }
+            }
+
+            process.once("SIGINT", shutdown);
+            process.once("SIGTERM", shutdown);
+        }
+
     } catch (error) {
-        console.error("❌ Failed to start server:", error);
+        console.error("❌ Startup failed:", error.message);
         process.exit(1);
     }
 }
 
-if (require.main === module) {
-    startServer();
-}
+startServer();
 
 module.exports = app;

@@ -1,5 +1,16 @@
 # BE Base Reusable — SQL Server thuần, không ORM
 
+## Chạy API qua ngrok
+
+Giữ cấu hình SQL Server và `PORT` hiện tại trong `.env`. Thêm `NGROK_AUTHTOKEN` lấy từ [ngrok Dashboard](https://dashboard.ngrok.com/get-started/your-authtoken). Nếu đã có tên miền trong tài khoản ngrok, đặt thêm `NGROK_DOMAIN` (chỉ tên miền, không có `https://`) để dùng đúng link đó.
+
+```bash
+npm install
+npm run start:public
+```
+
+Sau khi API kết nối được SQL Server, terminal sẽ in `Public: https://...`. Dùng link đó kèm `/api/dashboard` để gọi API từ bên ngoài. Route này hiện không yêu cầu đăng nhập. Giữ terminal mở khi cần chia sẻ; nhấn `Ctrl+C` để đóng tunnel. Chạy `npm start` nếu chỉ cần API local.
+
 Kiến trúc bám theo phong cách repo GitHub của bạn: **Router → Controller → Service → Repository → SQL Server**. Tên các file theo kiểu `UserController.js`, `UserServices.js`, `UserRepository.js`, `usersRoutes.js`, middleware `authenticate`, `authorize`, `errorHandler`, `ApiError`, `ApiSuccess`.
 
 ## 1. Chạy mock ngay (KHÔNG cần DB)
