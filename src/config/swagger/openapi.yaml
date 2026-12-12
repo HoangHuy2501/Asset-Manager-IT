@@ -9,6 +9,8 @@ servers:
   - url: /
     description: Backend đang phục vụ Swagger UI
 tags:
+  - name: Permission
+    description: Chỉ IT DO0005 đã đăng nhập. Dùng DELETE để thu hồi toàn bộ quyền.
   - name: Auth
     description: Đăng nhập rồi dán data.token vào Authorize, không thêm tiền tố Bearer.
   - name: Dashboard
@@ -20,6 +22,122 @@ tags:
   - name: Inventory
     description: Kiểm kê (đang phát triển)
 paths:
+  /api/Permission/list:
+    get:
+      tags: [Permission]
+      operationId: listDepartmentPermissions
+      summary: Danh sách bộ phận đang hoạt động, đếm cả tài khoản bị khóa
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string}
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DepartmentCounts'
+        '401': {description: Cần đăng nhập}
+        '403': {description: Chỉ dành cho IT DO0005}
+        '500': {description: Lỗi máy chủ}
+  /api/Permission/{dept_no}/modules:
+    parameters:
+      - in: path
+        name: dept_no
+        required: true
+        schema: {type: string, maxLength: 20, example: HR}
+    get:
+      tags: [Permission]
+      operationId: detailsDepartmentPermissions
+      summary: Tất cả module của bộ phận, 1 đã cấp và 0 chưa cấp
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string}
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ModuleStatus'
+        '401': {description: Cần đăng nhập}
+        '403': {description: Chỉ dành cho IT DO0005}
+        '500': {description: Lỗi máy chủ}
+        '400': {description: Mã bộ phận hoặc danh sách key không hợp lệ}
+        '404': {description: Bộ phận không tồn tại hoặc không hoạt động}
+    put:
+      tags: [Permission]
+      operationId: updateDepartmentPermissions
+      summary: Thay toàn bộ quyền bằng danh sách key được gửi
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permissions]
+              properties:
+                permissions:
+                  type: array
+                  minItems: 1
+                  maxItems: 2000
+                  uniqueItems: true
+                  items: {type: string, maxLength: 100}
+                  example: [dashboard, warehouse]
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string}
+                  data:
+                    $ref: '#/components/schemas/GrantCount'
+        '401': {description: Cần đăng nhập}
+        '403': {description: Chỉ dành cho IT DO0005}
+        '500': {description: Lỗi máy chủ}
+        '400': {description: Mã bộ phận hoặc danh sách key không hợp lệ}
+        '404': {description: Bộ phận không tồn tại hoặc không hoạt động}
+    delete:
+      tags: [Permission]
+      operationId: clearDepartmentPermissions
+      summary: Thu hồi tất cả quyền của bộ phận
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string}
+                  data:
+                    $ref: '#/components/schemas/GrantCount'
+        '401': {description: Cần đăng nhập}
+        '403': {description: Chỉ dành cho IT DO0005}
+        '500': {description: Lỗi máy chủ}
+        '400': {description: Mã bộ phận hoặc danh sách key không hợp lệ}
+        '404': {description: Bộ phận không tồn tại hoặc không hoạt động}
   /api/auth/register:
     post:
       tags: [Auth]
@@ -288,6 +406,25 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    DepartmentCounts:
+      type: object
+      properties:
+        dept_no: {type: string, example: HR}
+        dept_name: {type: string, example: Nhân sự}
+        permission_count: {type: integer, example: 2}
+        user_count: {type: integer, example: 3}
+    ModuleStatus:
+      type: object
+      properties:
+        dept_no: {type: string, example: HR}
+        dept_name: {type: string, example: Nhân sự}
+        module_name: {type: string, example: dashboard}
+        status: {type: integer, enum: [0, 1]}
+    GrantCount:
+      type: object
+      properties:
+        dept_no: {type: string, example: HR}
+        permission_count: {type: integer, minimum: 0}
     Credentials:
       type: object
       required: [user_no, pass]
