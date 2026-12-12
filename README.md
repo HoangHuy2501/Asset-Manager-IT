@@ -11,7 +11,7 @@ npm run start:public
 
 Sau khi API kết nối được SQL Server, terminal sẽ in `Public: https://...`. Dùng link đó kèm `/api/dashboard` để gọi API từ bên ngoài. Route này hiện không yêu cầu đăng nhập. Giữ terminal mở khi cần chia sẻ; nhấn `Ctrl+C` để đóng tunnel. Chạy `npm run dev` nếu chỉ cần API local.
 
-Kiến trúc bám theo phong cách repo GitHub của bạn: **Router → Controller → Service → Repository → SQL Server**. Tên các file theo kiểu `UserController.js`, `UserServices.js`, `UserRepository.js`, `usersRoutes.js`, middleware `authenticate`, `authorize`, `errorHandler`, `ApiError`, `ApiSuccess`.
+Các module nằm trong `src/modules`. Router nằm trong `src/routes`.
 
 ## Swagger UI
 
@@ -24,56 +24,42 @@ Mở `/api-docs`, chọn endpoint rồi bấm **Try it out → Execute**. Swagge
 Cập nhật [src/config/swagger/openapi.yaml](src/config/swagger/openapi.yaml) khi thay đổi route.
 Có thể tải đặc tả tại `/api-docs/openapi.yaml`.
 
-## 1. Chạy mock ngay (KHÔNG cần DB)
+## Xác thực nhân viên
 
-Yêu cầu Node.js >=20. Chạy:
-
-```bash
-cp .env.example .env
-```
-
-**Quan trọng:** sửa `JWT_SECRET` thành chuỗi ngẫu nhiên >=32 ký tự, không dùng giá trị ví dụ. `USE_MOCK=true`.
+Cấu hình SQL Server trong `.env`. Tạo khóa riêng bằng lệnh sau và lưu kết quả vào `JWT_SECRET` (tối thiểu 32 ký tự). Giữ khóa ổn định giữa các lần chạy.
 
 ```bash
-npm install
-npm run dev
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-- `GET http://localhost:3000/health`
-- Mock Admin: `admin@example.com` / `Demo@12345`
-- Mock User: `member@example.com` / `Demo@12345`
-- Mock dữ liệu nằm trong `src/mock/seed.js` và RAM; mọi thay đổi mất khi restart. **Chỉ dùng để học/demo**, không dùng mật khẩu mẫu khi triển khai.
+### Tài khoản IT đầu tiên
 
-## 2. Luồng mẫu đầy đủ
-
-**POST /api/auth/register** → `src/routes/authRoutes.js` → `middleware/validator/user.js` → `controller/AuthController.Register` → `services/AuthServices.register` (kiểm email, bcrypt hash) → `repository/UserRepository.create` → `mock/store.js` hoặc câu lệnh SQL tham số hóa → `ApiSuccess.created`.
-
-**POST /api/auth/login** → `AuthController.Login` → `AuthServices.login` → `UserRepository.findByEmail` → bcrypt compare → JWT.
-
-**GET /api/users/:id** → `authenticate` (JWT) → `UserController.GetById` → `UserServices.getById` → `UserRepository.findById` → `ApiSuccess.getSelect`.
-
-**PUT /api/users/:id** → authenticate → validator → controller → service → repository.updateName → JSON response.
-
-**GET /api/users** và **DELETE /api/users/:id** chỉ dành cho role Admin (demo RBAC).
-
-Các API được chuẩn hóa `{success, message, data}` hoặc `{success:false,message,errors}`. Ví dụ HTTP request sẵn ở `examples/requests.http` (VS Code REST Client).
-
-## 3. Chuyển sang Microsoft SQL Server
-
-1. Tạo database + bảng bằng `sql/01-create-database.sql` trong SSMS (hoặc Azure Data Studio).
-2. Trong `.env` đặt `USE_MOCK=false`, `DB_SERVER`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. Thiết lập encryption/certificate theo server thực tế; `DB_TRUST_SERVER_CERTIFICATE=true` **chỉ dùng môi trường dev đáng tin cậy**.
-3. `npm run dev`. Khi bật SQL mode không có user seed; gọi register trước rồi login. Role mặc định `User`. Muốn thử endpoint Admin: đặt role bằng SQL **chỉ trong DB dev**: `UPDATE dbo.Users SET role='Admin' WHERE email='your-test@example.com';` rồi đăng nhập lại.
-
-Không dùng Sequelize/Prisma/TypeORM; repo dùng `mssql` với `.input()` và SQL có tham số chống SQL injection. Trong production nên kiểm soát phân quyền theo chủ sở hữu user, dùng migration, refresh token/revocation, audit logging, secret manager, integration tests với DB thật. Endpoint xem/sửa user kiểm tra quyền sở hữu (hoặc Admin). Trước production nên bổ sung kiểm thử phân quyền, thu hồi token và audit logging.
-
-## 4. Test
+Nếu đã có tài khoản IT hoạt động với mật khẩu bcrypt, bỏ qua bước này.
+Nếu chưa có, quản trị viên tạo hash bcrypt cục bộ bằng lệnh Bash sau khi cài dependencies.
 
 ```bash
-npm test
+read -rs -p "Mật khẩu: " pw
+printf '%s' "$pw" | node -e "const s=require('fs').readFileSync(0,'utf8');if(!s.trim()||Buffer.byteLength(s)>72)process.exit(1);console.log(require('bcryptjs').hashSync(s,12))"
+unset pw
 ```
 
-Test khởi chạy HTTP server ở port ngẫu nhiên và chạy register→login→get→update, kiểm tra role và 404 trong mock mode.
+Trong SSMS, thay mã nhân viên và chuỗi hash bằng giá trị thực rồi chạy một lần. Chỉ thực hiện cho nhân viên IT đã xác minh.
 
-## 5. Tạo module mới
+```sql
+DECLARE @id varchar(20) = 'NV001', @hash varchar(255) = '<bcrypt>';
+INSERT INTO dbo.asm_users (user_no, pass, active)
+SELECT emp_no, @hash, 1 FROM dbo.bas_emp
+WHERE emp_no = @id AND dept_no = 'DO0005' AND LEN(@hash) = 60
+  AND NOT EXISTS (SELECT 1 FROM dbo.asm_users WHERE user_no = @id);
+```
 
-Sao chép 4 tầng `routes / controller / services / repository`, đặt logic nghiệp vụ trong service, câu SQL chỉ trong repository, controller chỉ nhận request và trả response. Đăng ký router tại `src/routes/index.js`. Middleware validation và authenticate đặt ở routes. Đừng đặt SQL trong controller.
+### Thử trong Swagger
+
+1. Gọi `POST /api/auth/login` bằng `user_no` và `pass`. Dán riêng `data.token` vào **Authorize**.
+2. Gọi `GET /api/auth/me` để kiểm tra mã, tên nhân viên và phòng ban.
+3. Gọi `POST /api/auth/register` với mã nhân viên mới và mật khẩu (tối đa 72 byte). Server kiểm tra phòng ban hiện tại của người tạo từ `bas_emp`. Chỉ IT (`DO0005`) được tạo. Tài khoản mới hoạt động ngay.
+4. Gọi `POST /api/auth/logout`. Gọi lại `/me` bằng token cũ sẽ nhận 401. Xóa token cũ trong **Authorize**.
+
+JWT có hạn 365 ngày. Logout thay đổi `asm_users.updated_at` để thu hồi toàn bộ phiên của tài khoản. Các cập nhật khác làm thay đổi cột này cũng thu hồi phiên. Giữ trigger cập nhật thời gian của bảng. Các API nghiệp vụ cũ giữ nguyên quyền truy cập.
+
+Chạy `npm test` để kiểm tra luồng Auth với repository giả lập.

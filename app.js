@@ -24,6 +24,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use("/api-docs", swaggerRouter);
 // api
+app.use('/api/auth', require('./src/routes/Auth.router'));
 app.use('/api', DashboardRouter);
 app.use('/api/Igament', IgamentRouter)
 app.use('/api/Department', DepartmentRouter)
