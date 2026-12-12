@@ -3,7 +3,18 @@ const jwt = require('jsonwebtoken');
 const ApiError = require('../../utils/ApiError');
 const repository = require('./Auth.repository');
 
-const issuer = 'asset-manager-it';
+const { timingSafeEqual, createHash } = require('node:crypto');
+// Invalidate tokens issued before password checks were restored.
+const issuer = 'asset-manager-it-v2';
+
+async function matches(pass, stored) {
+    if (!stored) return false;
+    if (/^\$2[aby]\$/.test(stored)) return bcrypt.compare(pass, stored);
+    // Compatibility with existing plaintext rows until they are migrated.
+    const digest = value => createHash('sha256').update(value).digest();
+    return timingSafeEqual(digest(pass), digest(stored));
+}
+
 const lifetime = '365d';
 
 function secret() {
@@ -29,7 +40,7 @@ exports.register = async (body, creator) => {
     }
     const { userNo, pass } = credentials(body);
     try {
-        const account = await repository.create(userNo, pass);
+        const account = await repository.create(userNo, await bcrypt.hash(pass, 12));
         if (!account) throw ApiError.NotFound('Mã nhân viên không tồn tại');
         return account;
     } catch (error) {
@@ -44,7 +55,7 @@ exports.login = async body => {
     const { userNo, pass } = credentials(body);
     const key = secret();
     const account = await repository.credentials(userNo);
-    if (!account) {
+    if (!account || !await matches(pass, account.pass)) {
         throw ApiError.Unauthorized('Sai mã nhân viên, mật khẩu hoặc tài khoản chưa hoạt động');
     }
     const token = jwt.sign({ user_no: account.user_no, dept_no: account.dept_no?.trim() ?? null }, key, {

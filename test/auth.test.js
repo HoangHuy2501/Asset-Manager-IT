@@ -93,3 +93,17 @@ test('profile maps SQL rows to permission keys, preserving order', async t => {
         ...employee, permissions: ['dashboard', 'warehouse']
     });
 });
+
+test('legacy accounts require the correct password and old tokens are rejected', async t => {
+    process.env.JWT_SECRET = randomBytes(32).toString('hex');
+    const service = require('../src/modules/Auth/Auth.service');
+    const user = { user_no: 'IT01', dept_no: 'DO0005', pass: 'legacy-test', version: '1' };
+    t.mock.method(repo, 'credentials', async () => user);
+    t.mock.method(repo, 'isActive', async () => true);
+    await assert.rejects(service.login({ user_no: user.user_no, pass: 'wrong' }), { status: 401 });
+    const { token } = await service.login(user);
+    assert.equal((await service.authenticate(token)).user_no, user.user_no);
+    const old = jwt.sign({ user_no: user.user_no, dept_no: user.dept_no }, process.env.JWT_SECRET,
+        { issuer: 'asset-manager-it', jwtid: '1', expiresIn: '365d' });
+    await assert.rejects(service.authenticate(old), { status: 401 });
+});
