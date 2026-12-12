@@ -8,8 +8,12 @@ const cors = require("cors");
 const logger = require("morgan");
 const { once } = require("node:events");
 const database = require("./src/config/connectData");
+// Routers
 var DashboardRouter = require('./src/routes/Dashboard.router')
 var IgamentRouter = require('./src/routes/Igament.router')
+var DepartmentRouter = require('./src/routes/Department.router')
+var InventoryRouter = require('./src/routes/Inventory.router')
+// ------------------------------------------------------------------
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const useNgrok = process.argv.includes("--ngrok");
@@ -29,9 +33,11 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(null, {
         validatorUrl: null
     }
 }));
-// router
+// api
 app.use('/api', DashboardRouter);
 app.use('/api/Igament', IgamentRouter)
+app.use('/api/Department', DepartmentRouter)
+app.use('/api/Inventory', InventoryRouter)
 // Start Server
 async function startServer() {
     try {

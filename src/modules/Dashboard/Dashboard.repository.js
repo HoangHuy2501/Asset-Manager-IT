@@ -1,5 +1,5 @@
 
-const { getPool, sql } = require('../config/connectData')
+const { getPool, sql } = require('../../config/connectData')
 class DashboardRepositpry {
     // tổng thiết bị IT
     async GetSumDeviceIT() {

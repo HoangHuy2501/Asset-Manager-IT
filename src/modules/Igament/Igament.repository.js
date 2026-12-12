@@ -1,4 +1,4 @@
-const { getPool, sql } = require('../config/connectData')
+const { getPool, sql } = require('../../config/connectData')
 
 class IgamentRepository {
     // đếm riêng từng loại model IW200 và IW300

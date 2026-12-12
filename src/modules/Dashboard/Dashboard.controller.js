@@ -1,5 +1,5 @@
-const DashboardService = require('../services/Dashboard.service')
-const ApiSuccess = require("../utils/ApiSuccess");
+const DashboardService = require('./Dashboard.service')
+const ApiSuccess = require("../../utils/ApiSuccess");
 
 
 exports.GetAllDeviceIT = async (req, res, next) => {

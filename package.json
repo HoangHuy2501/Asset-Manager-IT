@@ -4,7 +4,7 @@
   "private": true,
   "main": "src/server.js",
   "scripts": {
-    "start": "node app.js",
+    "start": "node app.js --ngrok",
     "start:public": "node app.js --ngrok",
     "dev": "node --watch app.js",
     "test": "node --test"
