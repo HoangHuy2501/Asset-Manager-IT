@@ -15,14 +15,9 @@ router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
 });
-router.post('/register', authenticate, (req, res, next) => {
-    if (req.user.dept_no?.trim() !== 'DO0005') {
-        return next(ApiError.Forbidden('Chỉ phòng IT (DO0005) được tạo tài khoản'));
-    }
-    next();
-}, limit, asyncHandler(controller.register));
+router.post('/register', authenticate, limit, asyncHandler(controller.register));
 router.post('/login', limit, asyncHandler(controller.login));
-router.get('/me', authenticate, controller.me);
+router.get('/me', authenticate, asyncHandler(controller.me));
 router.post('/logout', authenticate, asyncHandler(controller.logout));
 
 router.use((err, req, res, next) => {

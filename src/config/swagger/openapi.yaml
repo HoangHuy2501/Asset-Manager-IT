@@ -296,12 +296,18 @@ components:
         pass: {type: string, format: password, writeOnly: true, description: Tối đa 72 byte, example: 'Demo-ASM-123'}
     Profile:
       type: object
-      required: [user_no, dept_no, dept_name, emp_name]
+      required: [user_no, dept_no, dept_name, emp_name, permissions]
       properties:
         user_no: {type: string, example: NV001}
         dept_no: {type: string, nullable: true, example: IT}
         dept_name: {type: string, nullable: true, example: Công nghệ thông tin}
         emp_name: {type: string, nullable: true, example: Nguyễn Văn An}
+        permissions:
+          type: array
+          uniqueItems: true
+          description: Danh sách module_name theo phòng ban hiện tại, rỗng nếu chưa cấp quyền.
+          items: {type: string}
+          example: [dashboard, warehouse]
     SuccessResponse:
       type: object
       required: [success, message, data]

@@ -23,7 +23,10 @@ function credentials(body) {
     return { userNo: user_no.trim(), pass };
 }
 
-exports.register = async body => {
+exports.register = async (body, creator) => {
+    if (!await repository.isIT(creator)) {
+        throw ApiError.Forbidden('Chỉ phòng IT (DO0005) được tạo tài khoản');
+    }
     const { userNo, pass } = credentials(body);
     const hash = await bcrypt.hash(pass, 12);
     try {
@@ -45,8 +48,8 @@ exports.login = async body => {
     if (!account || !await bcrypt.compare(pass, account.pass)) {
         throw ApiError.Unauthorized('Sai mã nhân viên, mật khẩu hoặc tài khoản chưa hoạt động');
     }
-    const token = jwt.sign({ version: account.version }, key, {
-        algorithm: 'HS256', subject: account.user_no, issuer, expiresIn: lifetime
+    const token = jwt.sign({ user_no: account.user_no, dept_no: account.dept_no?.trim() ?? null }, key, {
+        algorithm: 'HS256', jwtid: account.version, issuer, expiresIn: lifetime
     });
     return { token, expiresIn: lifetime };
 };
@@ -60,10 +63,17 @@ exports.authenticate = async token => {
     } catch {
         throw ApiError.Unauthorized('Token không hợp lệ hoặc đã hết hạn');
     }
-    if (!payload.sub || !payload.version || !payload.exp) throw ApiError.Unauthorized();
-    const profile = await repository.profile(payload.sub, payload.version);
-    if (!profile) throw ApiError.Unauthorized('Phiên đăng nhập đã bị thu hồi');
-    return { profile, version: payload.version };
+    if (!payload.user_no || !payload.jti || !payload.exp) throw ApiError.Unauthorized();
+    if (!await repository.isActive(payload.user_no, payload.jti)) {
+        throw ApiError.Unauthorized('Phiên đăng nhập đã bị thu hồi');
+    }
+    return { user_no: payload.user_no, dept_no: payload.dept_no, version: payload.jti };
+};
+
+exports.me = async userNo => {
+    const profile = await repository.profile(userNo);
+    if (!profile) throw ApiError.Unauthorized('Không tìm thấy nhân viên');
+    return profile;
 };
 
 exports.logout = repository.revoke;

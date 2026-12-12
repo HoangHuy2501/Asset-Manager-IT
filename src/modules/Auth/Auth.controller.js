@@ -2,7 +2,7 @@ const Auth = require('./Auth.service');
 const ApiSuccess = require('../../utils/ApiSuccess');
 
 exports.register = async (req, res) => {
-    const account = await Auth.register(req.body);
+    const account = await Auth.register(req.body, req.user.user_no);
     res.status(201).json(ApiSuccess.created('Đã tạo tài khoản', account));
 };
 
@@ -11,8 +11,9 @@ exports.login = async (req, res) => {
     res.json(ApiSuccess.getSelect('Đăng nhập thành công', data));
 };
 
-exports.me = (req, res) => {
-    res.json(ApiSuccess.getSelect('Thông tin nhân viên', req.user));
+exports.me = async (req, res) => {
+    const profile = await Auth.me(req.user.user_no);
+    res.json(ApiSuccess.getSelect('Thông tin nhân viên', profile));
 };
 
 exports.logout = async (req, res) => {
