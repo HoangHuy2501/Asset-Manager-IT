@@ -9,18 +9,20 @@ npm install
 npm run start:public
 ```
 
-Sau khi API kết nối được SQL Server, terminal sẽ in `Public: https://...`. Dùng link đó kèm `/api/dashboard` để gọi API từ bên ngoài. Route này hiện không yêu cầu đăng nhập. Giữ terminal mở khi cần chia sẻ; nhấn `Ctrl+C` để đóng tunnel. Chạy `npm start` nếu chỉ cần API local.
+Sau khi API kết nối được SQL Server, terminal sẽ in `Public: https://...`. Dùng link đó kèm `/api/dashboard` để gọi API từ bên ngoài. Route này hiện không yêu cầu đăng nhập. Giữ terminal mở khi cần chia sẻ; nhấn `Ctrl+C` để đóng tunnel. Chạy `npm run dev` nếu chỉ cần API local.
 
 Kiến trúc bám theo phong cách repo GitHub của bạn: **Router → Controller → Service → Repository → SQL Server**. Tên các file theo kiểu `UserController.js`, `UserServices.js`, `UserRepository.js`, `usersRoutes.js`, middleware `authenticate`, `authorize`, `errorHandler`, `ApiError`, `ApiSuccess`.
 
 ## Swagger UI
 
-Chạy `npm install` và `npm start` với cấu hình SQL Server hiện tại. Mở
-[Swagger UI](http://localhost:3000/api-docs/) và dùng **Try it out → Execute**
-để gọi thử API. Nếu đặt `PORT` khác, dùng cổng đó trong URL. Khi chạy
-`npm run start:public`, mở đường dẫn `/api-docs/` trên URL ngrok in ở terminal.
+Sau khi cấu hình SQL Server trong `.env`, chạy `npm install` rồi chọn một cách khởi động.
 
-Swagger UI gọi API trên cùng địa chỉ backend mà bạn dùng để mở trang.
+- `npm run dev` chạy local tại [Swagger UI](http://localhost:3000/api-docs/) (thay 3000 nếu đổi PORT).
+- `npm start` mở thêm tunnel ngrok với NGROK_AUTHTOKEN. Terminal in cả hai link Swagger. Các API hiện tại có thể được gọi công khai qua tunnel.
+
+Mở `/api-docs`, chọn endpoint rồi bấm **Try it out → Execute**. Swagger gọi API trên cùng host.
+Cập nhật [src/config/swagger/openapi.yaml](src/config/swagger/openapi.yaml) khi thay đổi route.
+Có thể tải đặc tả tại `/api-docs/openapi.yaml`.
 
 ## 1. Chạy mock ngay (KHÔNG cần DB)
 

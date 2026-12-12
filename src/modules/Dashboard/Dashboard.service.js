@@ -1,5 +1,5 @@
 
-const DashboardRepository = require('../repository/Dashboard.repository')
+const DashboardRepository = require('./Dashboard.repository')
 class DashboardService {
     async GetDashboardSumDeviceIT() {
         try {

@@ -2,8 +2,7 @@
 require("dotenv").config();
 
 const express = require("express");
-const path = require("node:path");
-const swaggerUi = require("swagger-ui-express");
+const swaggerRouter = require("./src/config/swagger");
 const cors = require("cors");
 const logger = require("morgan");
 const { once } = require("node:events");
@@ -23,16 +22,7 @@ app.use(cors());
 app.use(logger("dev"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-// Swagger UI
-app.get("/api-docs/openapi.yaml", (req, res) => {
-    res.sendFile(path.join(__dirname, "openapi.yaml"));
-});
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(null, {
-    swaggerOptions: {
-        url: "/api-docs/openapi.yaml",
-        validatorUrl: null
-    }
-}));
+app.use("/api-docs", swaggerRouter);
 // api
 app.use('/api', DashboardRouter);
 app.use('/api/Igament', IgamentRouter)
@@ -56,10 +46,13 @@ async function startServer() {
         const host = useNgrok ? "127.0.0.1" : "localhost";
         console.log(`🚀 Server running at http://${host}:${port}`);
 
+        console.log(`Swagger: http://${host}:${port}/api-docs/`);
+
         if (useNgrok) {
             const { startNgrok } = require("./ngrok");
             const listener = await startNgrok(port);
             console.log(`Public: ${listener.url()}`);
+            console.log(`Swagger: ${new URL("/api-docs/", listener.url()).href}`);
 
             let shuttingDown = false;
             async function shutdown() {
