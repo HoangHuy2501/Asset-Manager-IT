@@ -1,0 +1,69 @@
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const ApiError = require('../../utils/ApiError');
+const repository = require('./Auth.repository');
+
+const issuer = 'asset-manager-it';
+const lifetime = '365d';
+
+function secret() {
+    const key = process.env.JWT_SECRET?.trim();
+    if (!key || key.length < 32 || key.startsWith("CHANGE_THIS_TO")) {
+        throw new ApiError(503, 'Cần cấu hình JWT_SECRET ít nhất 32 ký tự');
+    }
+    return key;
+}
+
+function credentials(body) {
+    const { user_no, pass } = body || {};
+    if (typeof user_no !== 'string' || !user_no.trim() || user_no.trim().length > 20 ||
+        typeof pass !== 'string' || !pass.trim() || Buffer.byteLength(pass) > 72) {
+        throw ApiError.BadRequest('Cần user_no tối đa 20 ký tự và pass tối đa 72 byte');
+    }
+    return { userNo: user_no.trim(), pass };
+}
+
+exports.register = async body => {
+    const { userNo, pass } = credentials(body);
+    const hash = await bcrypt.hash(pass, 12);
+    try {
+        const account = await repository.create(userNo, hash);
+        if (!account) throw ApiError.NotFound('Mã nhân viên không tồn tại');
+        return account;
+    } catch (error) {
+        if ([2601, 2627].includes(error.number)) {
+            throw ApiError.Conflict('Tài khoản đã được đăng ký');
+        }
+        throw error;
+    }
+};
+
+exports.login = async body => {
+    const { userNo, pass } = credentials(body);
+    const key = secret();
+    const account = await repository.credentials(userNo);
+    if (!account || !await bcrypt.compare(pass, account.pass)) {
+        throw ApiError.Unauthorized('Sai mã nhân viên, mật khẩu hoặc tài khoản chưa hoạt động');
+    }
+    const token = jwt.sign({ version: account.version }, key, {
+        algorithm: 'HS256', subject: account.user_no, issuer, expiresIn: lifetime
+    });
+    return { token, expiresIn: lifetime };
+};
+
+exports.authenticate = async token => {
+    if (!token) throw ApiError.Unauthorized('Thiếu Bearer token');
+    const key = secret();
+    let payload;
+    try {
+        payload = jwt.verify(token, key, { algorithms: ['HS256'], issuer, maxAge: lifetime });
+    } catch {
+        throw ApiError.Unauthorized('Token không hợp lệ hoặc đã hết hạn');
+    }
+    if (!payload.sub || !payload.version || !payload.exp) throw ApiError.Unauthorized();
+    const profile = await repository.profile(payload.sub, payload.version);
+    if (!profile) throw ApiError.Unauthorized('Phiên đăng nhập đã bị thu hồi');
+    return { profile, version: payload.version };
+};
+
+exports.logout = repository.revoke;

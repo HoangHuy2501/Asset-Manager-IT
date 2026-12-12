@@ -9,6 +9,8 @@ servers:
   - url: /
     description: Backend đang phục vụ Swagger UI
 tags:
+  - name: Auth
+    description: Đăng nhập rồi dán data.token vào Authorize, không thêm tiền tố Bearer.
   - name: Dashboard
     description: Thống kê thiết bị IT
   - name: Igament
@@ -18,6 +20,138 @@ tags:
   - name: Inventory
     description: Kiểm kê (đang phát triển)
 paths:
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      operationId: auth_register
+      summary: IT (DO0005) tạo tài khoản cho nhân viên có sẵn
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '201':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string}
+                  data:
+                    type: object
+                    properties:
+                      user_no: {type: string}
+                      active: {type: integer, example: 1}
+        '400':
+          description: Dữ liệu không hợp lệ
+        '401':
+          description: Thiếu token hoặc phiên không hợp lệ
+        '403':
+          description: Người tạo không thuộc phòng IT DO0005
+        '503':
+          description: Thiếu cấu hình JWT
+        '404':
+          description: Không có nhân viên
+        '409':
+          description: Đã đăng ký
+        '429':
+          description: Quá nhiều yêu cầu
+        '500':
+          description: Lỗi máy chủ
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      operationId: auth_login
+      summary: Đăng nhập và nhận JWT có hạn 365 ngày
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string}
+                  data:
+                    type: object
+                    properties:
+                      token: {type: string, description: Sao chép vào ô Authorize}
+                      expiresIn: {type: string, example: 365d}
+        '400':
+          description: Dữ liệu không hợp lệ
+        '401':
+          description: Sai thông tin hoặc phiên hết hiệu lực
+        '429':
+          description: Quá nhiều yêu cầu
+        '503':
+          description: Thiếu cấu hình JWT
+        '500':
+          description: Lỗi máy chủ
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      operationId: auth_me
+      summary: Lấy thông tin nhân viên
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string}
+                  data:
+                    $ref: '#/components/schemas/Profile'
+        '401':
+          description: Sai thông tin hoặc phiên hết hiệu lực
+        '503':
+          description: Thiếu cấu hình JWT
+        '500':
+          description: Lỗi máy chủ
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: auth_logout
+      summary: Đăng xuất tất cả thiết bị
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean, example: true}
+                  message: {type: string}
+                  data:
+                    type: object
+                    nullable: true
+                    example: null
+        '401':
+          description: Sai thông tin hoặc phiên hết hiệu lực
+        '503':
+          description: Thiếu cấu hình JWT
+        '500':
+          description: Lỗi máy chủ
   /api/dashboard:
     get:
       operationId: getDashboardDeviceTotals
@@ -148,7 +282,26 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
+    Credentials:
+      type: object
+      required: [user_no, pass]
+      properties:
+        user_no: {type: string, maxLength: 20, example: NV001}
+        pass: {type: string, format: password, writeOnly: true, description: Tối đa 72 byte, example: 'Demo-ASM-123'}
+    Profile:
+      type: object
+      required: [user_no, dept_no, dept_name, emp_name]
+      properties:
+        user_no: {type: string, example: NV001}
+        dept_no: {type: string, nullable: true, example: IT}
+        dept_name: {type: string, nullable: true, example: Công nghệ thông tin}
+        emp_name: {type: string, nullable: true, example: Nguyễn Văn An}
     SuccessResponse:
       type: object
       required: [success, message, data]

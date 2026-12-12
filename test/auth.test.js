@@ -1,0 +1,66 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const { randomBytes } = require('node:crypto');
+const repo = require('../src/modules/Auth/Auth.repository');
+
+test('IT provisioning, 365-day token, profile and revocation', async t => {
+    process.env.JWT_SECRET = randomBytes(32).toString('hex');
+    const accounts = new Map();
+    const pass = 'test-only-password';
+    const people = {
+        IT01: { user_no: 'IT01', dept_no: 'DO0005', dept_name: 'IT', emp_name: 'An' },
+        NV01: { user_no: 'NV01', dept_no: 'HR', dept_name: 'HR', emp_name: 'Bình' }
+    };
+    accounts.set('IT01', { user_no: 'IT01', pass: await bcrypt.hash(pass, 4), version: '1', active: 1 });
+    t.mock.method(repo, 'credentials', async id => accounts.get(id));
+    t.mock.method(repo, 'profile', async (id, v) => {
+        const a = accounts.get(id);
+        return a?.active && a.version === v ? people[id] : null;
+    });
+    t.mock.method(repo, 'create', async (id, hash) => {
+        if (!people[id]) return;
+        if (accounts.has(id)) throw Object.assign(new Error(), { number: 2627 });
+        accounts.set(id, { user_no: id, pass: hash, version: '1', active: 1 });
+        return { user_no: id, active: 1 };
+    });
+    t.mock.method(repo, 'revoke', async id => { accounts.get(id).version = '2'; });
+    const app = express();
+    app.use(express.json(), require('../src/routes/Auth.router'));
+    const server = app.listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await require('node:events').once(server, 'listening');
+    async function call(path, status, body, token) {
+        const res = await fetch('http://127.0.0.1:' + server.address().port + '/' + path, {
+            method: path === 'me' ? 'GET' : 'POST',
+            headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+            body: JSON.stringify(body)
+        });
+        assert.equal(res.status, status, path);
+        return (await res.json()).data;
+    }
+    const input = { user_no: 'NV01', pass };
+    await call('register', 401, input);
+    await call('login', 400, {});
+    await call('login', 401, { user_no: 'IT01', pass: 'wrong' });
+    const it = await call('login', 200, { user_no: 'IT01', pass });
+    const claims = jwt.verify(it.token, process.env.JWT_SECRET);
+    assert.equal(claims.exp - claims.iat, 365 * 86400);
+    await call('register', 404, { ...input, user_no: 'missing' }, it.token);
+    assert.deepEqual(await call('register', 201, input, it.token), { user_no: 'NV01', active: 1 });
+    assert.notEqual(accounts.get('NV01').pass, pass);
+    await call('register', 409, input, it.token);
+    const { token } = await call('login', 200, input);
+    assert.deepEqual(await call('me', 200, undefined, token), people.NV01);
+    await call('register', 403, { ...input, dept_no: 'DO0005' }, token);
+    people.IT01.dept_no = 'HR';
+    await call('register', 403, input, it.token);
+    await call('me', 401, undefined, token + 'bad');
+    await call('logout', 200, undefined, token);
+    await call('me', 401, undefined, token);
+    const fresh = await call('login', 200, input);
+    accounts.get('NV01').active = 0;
+    await call('me', 401, undefined, fresh.token);
+});

@@ -1,28 +1,25 @@
-@base=http://localhost:3000
-### Health
-GET {{base}}/health
-### Login mock user (trả về accessToken)
+@base = http://localhost:3000
+@it = NV001
+@employee = NV002
+
+### Login
+# @name login
 POST {{base}}/api/auth/login
 Content-Type: application/json
 
-{"email":"admin@example.com","password":"Demo@12345"}
-### Đăng ký
+{"user_no":"{{it}}","pass":"{{$processEnv ASM_IT_PASSWORD}}"}
+
+### Profile
+GET {{base}}/api/auth/me
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Register (IT only)
 POST {{base}}/api/auth/register
+Authorization: Bearer {{login.response.body.$.data.token}}
 Content-Type: application/json
 
-{"name":"Nguyễn Văn A","email":"new@example.com","password":"Password123!"}
-### Danh sách users (Admin token, thay YOUR_TOKEN)
-GET {{base}}/api/users
-Authorization: Bearer YOUR_TOKEN
-### Lấy user theo id
-GET {{base}}/api/users/1
-Authorization: Bearer YOUR_TOKEN
-### Cập nhật
-PUT {{base}}/api/users/2
-Authorization: Bearer YOUR_TOKEN
-Content-Type: application/json
+{"user_no":"{{employee}}","pass":"{{$processEnv ASM_NEW_PASSWORD}}"}
 
-{"name":"Tên mới"}
-### Xóa (Admin)
-DELETE {{base}}/api/users/2
-Authorization: Bearer YOUR_TOKEN
+### Logout
+POST {{base}}/api/auth/logout
+Authorization: Bearer {{login.response.body.$.data.token}}
