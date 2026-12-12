@@ -1,4 +1,4 @@
-const IgamentService = require('../../services/Igament.service')
+const IgamentService = require('../Igament/Igament.service')
 const ApiSuccess = require("../../utils/ApiSuccess");
 
 // danh sách kiểm kê hàng tồn kho

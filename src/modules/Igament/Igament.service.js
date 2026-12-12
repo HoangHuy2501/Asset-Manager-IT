@@ -1,4 +1,4 @@
-const IgamentRepository = require('../repository/Igament.repository')
+const IgamentRepository = require('./Igament.repository')
 
 class IgamentService {
     //dashboad card count báo phế máy trong igament

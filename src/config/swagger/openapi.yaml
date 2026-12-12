@@ -13,6 +13,10 @@ tags:
     description: Thống kê thiết bị IT
   - name: Igament
     description: Thống kê máy IW200 và IW300
+  - name: Department
+    description: Danh sách phòng ban
+  - name: Inventory
+    description: Kiểm kê (đang phát triển)
 paths:
   /api/dashboard:
     get:
@@ -86,6 +90,61 @@ paths:
                     data:
                       - Total_Active: 28
                         Total_In_WHS: 0
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/Department/list:
+    get:
+      operationId: getListDepartment
+      tags: [Department]
+      summary: Lấy các phòng ban đang hoạt động
+      description: Chỉ lấy phòng ban có act_sw = 1 và parent_no khác '0'.
+      responses:
+        '200':
+          description: Danh sách mã và tên phòng ban.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          required: [dept_no, dept_name]
+                          properties:
+                            dept_no:
+                              type: string
+                              example: IT
+                            dept_name:
+                              type: string
+                              nullable: true
+                              example: Công nghệ thông tin
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/list:
+    get:
+      operationId: getListInventory
+      tags: [Inventory]
+      summary: Đang phát triển – hiện trả thống kê máy Igament
+      description: Controller đang gọi CountMachinesModel(), chưa truy vấn phiếu asm_inventory.
+      responses:
+        '200':
+          description: Thống kê máy Igament tạm thời.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        minItems: 1
+                        maxItems: 1
+                        items:
+                          $ref: '#/components/schemas/IgamentTotals'
         '500':
           $ref: '#/components/responses/InternalServerError'
 components:
