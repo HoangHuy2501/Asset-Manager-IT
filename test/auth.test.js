@@ -15,11 +15,14 @@ test('IT provisioning, 365-day token, profile and revocation', async t => {
         NV01: { user_no: 'NV01', dept_no: 'HR', dept_name: 'HR', emp_name: 'Bình' }
     };
     accounts.set('IT01', { user_no: 'IT01', pass: await bcrypt.hash(pass, 4), version: '1', active: 1 });
-    t.mock.method(repo, 'credentials', async id => accounts.get(id));
-    t.mock.method(repo, 'profile', async (id, v) => {
+    t.mock.method(repo, 'credentials', async id => ({ ...accounts.get(id), dept_no: people[id]?.dept_no }));
+    t.mock.method(repo, 'isActive', async (id, v) => {
         const a = accounts.get(id);
-        return a?.active && a.version === v ? people[id] : null;
+        return a?.active && a.version === v;
     });
+    t.mock.method(repo, 'isIT', async id => people[id].dept_no === 'DO0005');
+    const permissions = [];
+    t.mock.method(repo, 'profile', async id => ({ ...people[id], permissions }));
     t.mock.method(repo, 'create', async (id, hash) => {
         if (!people[id]) return;
         if (accounts.has(id)) throw Object.assign(new Error(), { number: 2627 });
@@ -47,20 +50,46 @@ test('IT provisioning, 365-day token, profile and revocation', async t => {
     await call('login', 401, { user_no: 'IT01', pass: 'wrong' });
     const it = await call('login', 200, { user_no: 'IT01', pass });
     const claims = jwt.verify(it.token, process.env.JWT_SECRET);
+    assert.equal(claims.user_no, 'IT01');
+    assert.equal(claims.dept_no, 'DO0005');
+    assert.deepEqual(Object.keys(claims).sort(), ['dept_no', 'exp', 'iat', 'iss', 'jti', 'user_no']);
     assert.equal(claims.exp - claims.iat, 365 * 86400);
     await call('register', 404, { ...input, user_no: 'missing' }, it.token);
     assert.deepEqual(await call('register', 201, input, it.token), { user_no: 'NV01', active: 1 });
     assert.notEqual(accounts.get('NV01').pass, pass);
     await call('register', 409, input, it.token);
     const { token } = await call('login', 200, input);
-    assert.deepEqual(await call('me', 200, undefined, token), people.NV01);
+    assert.equal(repo.profile.mock.callCount(), 0);
+    assert.deepEqual(await call('me', 200, undefined, token), { ...people.NV01, permissions: [] });
+    permissions.push('dashboard', 'warehouse');
+    assert.deepEqual(await call('me', 200, undefined, token), { ...people.NV01, permissions });
     await call('register', 403, { ...input, dept_no: 'DO0005' }, token);
     people.IT01.dept_no = 'HR';
     await call('register', 403, input, it.token);
+    assert.equal((await call('me', 200, undefined, it.token)).dept_no, 'HR');
     await call('me', 401, undefined, token + 'bad');
     await call('logout', 200, undefined, token);
     await call('me', 401, undefined, token);
     const fresh = await call('login', 200, input);
     accounts.get('NV01').active = 0;
     await call('me', 401, undefined, fresh.token);
+});
+
+test('profile maps SQL rows to permission keys, preserving order', async t => {
+    const sql = require('mssql');
+    const employee = { user_no: '10224', emp_name: 'Huỳnh Trần Lai', dept_no: 'DO0005', dept_name: 'IT' };
+    let rows = [{ ...employee, module_name: null }];
+    t.mock.method(sql.Request.prototype, 'query', async function () {
+        assert.equal(this.parameters.user_no.value, employee.user_no);
+        return { recordset: rows };
+    });
+    const db = require('../src/config/connectData');
+    const pool = new sql.ConnectionPool({ server: 'localhost' });
+    t.mock.method(db, 'getPool', async () => pool);
+    const repository = repo;
+    assert.deepEqual(await repository.profile(employee.user_no), { ...employee, permissions: [] });
+    rows = ['dashboard', 'warehouse', 'warehouse'].map(module_name => ({ ...employee, module_name }));
+    assert.deepEqual(await repository.profile(employee.user_no), {
+        ...employee, permissions: ['dashboard', 'warehouse']
+    });
 });

@@ -1,7 +1,8 @@
-const { sql, getPool } = require('../../config/connectData');
+const db = require('../../config/connectData');
+const { sql } = db;
 
 async function request(userNo) {
-    const pool = await getPool();
+    const pool = await db.getPool();
     return pool.request().input('user_no', sql.VarChar(20), userNo);
 }
 
@@ -20,8 +21,9 @@ exports.create = async (userNo, hash) => {
 exports.credentials = async userNo => {
     const query = await request(userNo);
     const result = await query.query(`
-        SELECT user_no, pass, CONVERT(varchar(40), updated_at, 127) AS version
-        FROM dbo.asm_users WHERE user_no = @user_no AND active = 1
+        SELECT u.user_no, u.pass, e.dept_no, CONVERT(varchar(40), u.updated_at, 127) AS version
+        FROM dbo.asm_users u JOIN dbo.bas_emp e ON e.emp_no = u.user_no
+        WHERE u.user_no = @user_no AND u.active = 1
     `);
     return result.recordset[0];
 };
@@ -30,17 +32,40 @@ async function session(userNo, version) {
     return (await request(userNo)).input('version', sql.VarChar(40), version);
 }
 
-exports.profile = async (userNo, version) => {
+exports.isActive = async (userNo, version) => {
     const query = await session(userNo, version);
     const result = await query.query(`
-        SELECT u.user_no, e.dept_no, d.dept_name, e.emp_name
-        FROM dbo.asm_users u
-        JOIN dbo.bas_emp e ON e.emp_no = u.user_no
-        LEFT JOIN dbo.bas_dept d ON d.dept_no = e.dept_no
-        WHERE u.user_no = @user_no AND u.active = 1
-          AND CONVERT(varchar(40), u.updated_at, 127) = @version
+        SELECT 1 AS valid FROM dbo.asm_users
+        WHERE user_no = @user_no AND active = 1
+          AND CONVERT(varchar(40), updated_at, 127) = @version
     `);
-    return result.recordset[0];
+    return result.recordset.length > 0;
+};
+
+exports.isIT = async userNo => {
+    const query = await request(userNo);
+    const result = await query.query(`
+        SELECT 1 AS allowed FROM dbo.bas_emp
+        WHERE emp_no = @user_no AND dept_no = 'DO0005'
+    `);
+    return result.recordset.length > 0;
+};
+
+exports.profile = async userNo => {
+    const query = await request(userNo);
+    const { recordset } = await query.query(`
+        SELECT e.emp_no AS user_no, e.emp_name, e.dept_no, d.dept_name, m.module_name
+        FROM dbo.bas_emp e
+        LEFT JOIN dbo.bas_dept d ON d.dept_no = e.dept_no
+        LEFT JOIN dbo.asm_group_permis_module g ON g.dept_no = e.dept_no
+        LEFT JOIN dbo.asm_permis_module m ON m.module_no = g.module_no
+        WHERE e.emp_no = @user_no
+        ORDER BY m.sort_order, m.module_no
+    `);
+    if (!recordset.length) return null;
+    const { user_no, emp_name, dept_no, dept_name } = recordset[0];
+    const permissions = [...new Set(recordset.map(row => row.module_name?.trim()).filter(Boolean))];
+    return { user_no, emp_name, dept_no, dept_name, permissions };
 };
 
 // The existing updated_at trigger advances the account version for all sessions.

@@ -63,3 +63,7 @@ WHERE emp_no = @id AND dept_no = 'DO0005' AND LEN(@hash) = 60
 JWT có hạn 365 ngày. Logout thay đổi `asm_users.updated_at` để thu hồi toàn bộ phiên của tài khoản. Các cập nhật khác làm thay đổi cột này cũng thu hồi phiên. Giữ trigger cập nhật thời gian của bảng. Các API nghiệp vụ cũ giữ nguyên quyền truy cập.
 
 Chạy `npm test` để kiểm tra luồng Auth với repository giả lập.
+
+## Quyền trong GET /api/auth/me
+
+JWT chứa user_no, dept_no và các trường chuẩn iss, iat, exp, jti. jti dùng để đối chiếu phiên với updated_at. Sau khi triển khai cần đăng nhập lại. Middleware kiểm tra asm_users theo khóa chính, không JOIN. Chỉ /me tải hồ sơ và permissions theo phòng ban hiện tại, sắp theo sort_order. Phòng chưa cấp quyền nhận mảng rỗng. Gọi lại /me để cập nhật quyền. Đăng ký kiểm tra phòng IT trực tiếp từ bas_emp.
