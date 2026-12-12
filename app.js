@@ -16,7 +16,10 @@ var InventoryRouter = require('./src/routes/Inventory.router')
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const useNgrok = process.argv.includes("--ngrok");
-
+// Cấu hình proxy khi chạy Ngrok trên máy local
+if (useNgrok) {
+    app.set("trust proxy", "loopback");
+}
 // Middleware
 app.use(cors());
 app.use(logger("dev"));

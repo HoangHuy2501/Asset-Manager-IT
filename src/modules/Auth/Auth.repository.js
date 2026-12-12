@@ -6,13 +6,13 @@ async function request(userNo) {
     return pool.request().input('user_no', sql.VarChar(20), userNo);
 }
 
-exports.create = async (userNo, hash) => {
+exports.create = async (userNo, pass) => {
     const query = await request(userNo);
-    const result = await query.input('hash', sql.VarChar(255), hash).query(`
+    const result = await query.input('pass', sql.VarChar(255), pass).query(`
         DECLARE @created TABLE (user_no varchar(20), active tinyint);
         INSERT INTO dbo.asm_users (user_no, pass, active)
         OUTPUT inserted.user_no, inserted.active INTO @created
-        SELECT emp_no, @hash, 1 FROM dbo.bas_emp WHERE emp_no = @user_no;
+        SELECT emp_no, @pass, 1 FROM dbo.bas_emp WHERE emp_no = @user_no;
         SELECT user_no, active FROM @created;
     `);
     return result.recordset[0];

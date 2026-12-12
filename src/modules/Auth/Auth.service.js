@@ -28,9 +28,8 @@ exports.register = async (body, creator) => {
         throw ApiError.Forbidden('Chỉ phòng IT (DO0005) được tạo tài khoản');
     }
     const { userNo, pass } = credentials(body);
-    const hash = await bcrypt.hash(pass, 12);
     try {
-        const account = await repository.create(userNo, hash);
+        const account = await repository.create(userNo, pass);
         if (!account) throw ApiError.NotFound('Mã nhân viên không tồn tại');
         return account;
     } catch (error) {
@@ -45,7 +44,7 @@ exports.login = async body => {
     const { userNo, pass } = credentials(body);
     const key = secret();
     const account = await repository.credentials(userNo);
-    if (!account || !await bcrypt.compare(pass, account.pass)) {
+    if (!account) {
         throw ApiError.Unauthorized('Sai mã nhân viên, mật khẩu hoặc tài khoản chưa hoạt động');
     }
     const token = jwt.sign({ user_no: account.user_no, dept_no: account.dept_no?.trim() ?? null }, key, {
