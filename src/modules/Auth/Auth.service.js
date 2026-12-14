@@ -1,46 +1,15 @@
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const ApiError = require('../../utils/ApiError');
 const repository = require('./Auth.repository');
 
+const { timingSafeEqual } = require('node:crypto');
 const issuer = 'asset-manager-it-v2';
-const { randomBytes, createCipheriv, createDecipheriv, timingSafeEqual } = require('node:crypto');
-const prefix = 'asm:v1:';
 
-function encryptionKey() {
-    const key = process.env.ASM_PASSWORD_KEY;
-    if (!/^[0-9a-f]{64}$/i.test(key || '') || key === process.env.JWT_SECRET) {
-        throw new ApiError(503, 'Cần ASM_PASSWORD_KEY riêng gồm 64 ký tự hex');
-    }
-    return Buffer.from(key, 'hex');
-}
-
-function encrypt(pass) {
-    const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', encryptionKey(), iv);
-    const data = Buffer.concat([cipher.update(pass, 'utf8'), cipher.final()]);
-    return prefix + Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
-}
-
-function equal(a, b) {
-    const left = Buffer.from(a);
-    const right = Buffer.from(b);
-    return left.length === right.length && timingSafeEqual(left, right);
-}
-
-async function matches(pass, stored) {
-    if (!stored) return false;
-    if (/^\$2[aby]\$/.test(stored)) return bcrypt.compare(pass, stored);
-    if (!stored.startsWith(prefix)) return equal(pass, stored);
-    const key = encryptionKey();
-    try {
-        const raw = Buffer.from(stored.slice(prefix.length), 'base64');
-        const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12));
-        decipher.setAuthTag(raw.subarray(12, 28));
-        return equal(pass, Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]));
-    } catch {
-        return false;
-    }
+function matches(pass, stored) {
+    if (!stored || /^\$2[aby]\$|^asm:v1:/.test(stored)) return false;
+    const input = Buffer.from(pass);
+    const expected = Buffer.from(stored);
+    return input.length === expected.length && timingSafeEqual(input, expected);
 }
 
 const lifetime = '365d';
@@ -67,8 +36,11 @@ exports.register = async (body, creator) => {
         throw ApiError.Forbidden('Chỉ phòng IT (DO0005) được tạo tài khoản');
     }
     const { userNo, pass } = credentials(body);
+    if (/^\$2[aby]\$|^asm:v1:/.test(pass)) {
+        throw ApiError.BadRequest('Mật khẩu có tiền tố dành riêng cho dữ liệu cũ');
+    }
     try {
-        const account = await repository.create(userNo, encrypt(pass));
+        const account = await repository.create(userNo, pass);
         if (!account) throw ApiError.NotFound('Mã nhân viên không tồn tại');
         return account;
     } catch (error) {
@@ -83,7 +55,7 @@ exports.login = async body => {
     const { userNo, pass } = credentials(body);
     const key = secret();
     const account = await repository.credentials(userNo);
-    if (!account || !await matches(pass, account.pass)) {
+    if (!account || !matches(pass, account.pass)) {
         throw ApiError.Unauthorized('Sai mã nhân viên, mật khẩu hoặc tài khoản chưa hoạt động');
     }
     const token = jwt.sign({ user_no: account.user_no, dept_no: account.dept_no?.trim() ?? null }, key, {
