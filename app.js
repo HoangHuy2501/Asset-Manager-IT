@@ -12,6 +12,8 @@ var DashboardRouter = require('./src/routes/Dashboard.router')
 var IgamentRouter = require('./src/routes/Igament.router')
 var DepartmentRouter = require('./src/routes/Department.router')
 var InventoryRouter = require('./src/routes/Inventory.router')
+var AuthRouter = require('./src/routes/Auth.router')
+var PermissionRouter = require('./src/routes/Permission.router')
 // ------------------------------------------------------------------
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -27,8 +29,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use("/api-docs", swaggerRouter);
 // api
-app.use('/api/Permission', require('./src/routes/Permission.router'));
-app.use('/api/auth', require('./src/routes/Auth.router'));
+app.use('/api/Permission', PermissionRouter);
+app.use('/api/auth', AuthRouter);
 app.use('/api', DashboardRouter);
 app.use('/api/Igament', IgamentRouter)
 app.use('/api/Department', DepartmentRouter)

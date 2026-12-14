@@ -17,7 +17,37 @@ exports.create = async (userNo, pass) => {
     `);
     return result.recordset[0];
 };
+// kiểm tra mã đó đã được đăng ký tài khoản chưa
+exports.credentials = async userNo => {
+    const query = await request(userNo);
+    const result = await query.query(`
+        SELECT user_no FROM dbo.asm_users WHERE user_no = @user_no
+    `);
+    return result.recordset[0];
+}
+// thông tin nhân viên để đăng ký tài khoản
+exports.getEmployee = async userNo => {
+    const query = await request(userNo);
+    const result = await query.query(`
+        SELECT b.emp_no AS user_no, b.emp_name, b.dept_no, d.dept_name
+        FROM dbo.bas_emp b
+        join dbo.bas_dept d on d.dept_no = b.dept_no
+        WHERE emp_no = @user_no
+    `);
+    return result.recordset[0];
+};
 
+// danh sách nhân viên đã đăng ký tài khoản
+exports.listRegisteredEmployees = async () => {
+    const pool = await db.getPool();
+    const result = await pool.request().query(`
+        select u.user_no,u.active,u.updated_at, e.emp_name, e.dept_no, d.dept_name
+        from dbo.asm_users u
+        join dbo.bas_emp e on e.emp_no = u.user_no
+        join dbo.bas_dept d on d.dept_no = e.dept_no
+        `);
+    return result.recordset;
+}
 exports.credentials = async userNo => {
     const query = await request(userNo);
     const result = await query.query(`

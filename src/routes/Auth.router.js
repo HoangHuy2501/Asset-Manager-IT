@@ -19,7 +19,8 @@ router.post('/register', authenticate, limit, asyncHandler(controller.register))
 router.post('/login', limit, asyncHandler(controller.login));
 router.get('/me', authenticate, asyncHandler(controller.me));
 router.post('/logout', authenticate, asyncHandler(controller.logout));
-
+router.get('/employee/register/:user_no', authenticate, asyncHandler(controller.getEmployee));
+router.get('/employee', authenticate, asyncHandler(controller.listRegisteredEmployees));
 router.use((err, req, res, next) => {
     if (res.headersSent) return next(err);
     if (err instanceof ApiError) {
