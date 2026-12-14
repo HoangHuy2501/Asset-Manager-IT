@@ -1,7 +1,6 @@
 const Auth = require('./Auth.service');
 const AuthRepository = require('./Auth.repository');
 const ApiSuccess = require('../../utils/ApiSuccess');
-const ApiError = require('../../utils/ApiError');
 
 exports.register = async (req, res) => {
     const account = await Auth.register(req.body, req.user.user_no);
@@ -29,11 +28,11 @@ exports.getEmployee = async (req, res) => {
     // kiểm tra mã nhân viên có tồn tại trong bảng bas_emp
     const emp = await AuthRepository.credentials(user_no);
     if (emp) {
-        return res.status(404).json(ApiError.NotFound('Mã nhân viên đã được đăng ký tài khoản'));
+        return res.status(404).json({ status: 404, errors: [], message: 'Mã nhân viên đã được đăng ký tài khoản' });
     }
     const profile = await AuthRepository.getEmployee(user_no);
     if (!profile) {
-        return res.status(404).json(ApiError.NotFound('Không tìm thấy nhân viên'));
+        return res.status(404).json({ status: 404, errors: [], message: 'Không tìm thấy nhân viên' });
     }
     res.json(ApiSuccess.getSelect('Thông tin nhân viên', profile));
 }
