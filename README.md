@@ -32,26 +32,11 @@ Cấu hình SQL Server trong `.env`. Tạo khóa riêng bằng lệnh sau và l�
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-### Tài khoản IT đầu tiên
+### Mật khẩu và tài khoản IT
 
-Nếu đã có tài khoản IT hoạt động với mật khẩu bcrypt, bỏ qua bước này.
-Nếu chưa có, quản trị viên tạo hash bcrypt cục bộ bằng lệnh Bash sau khi cài dependencies.
+Đăng ký lưu trực tiếp mật khẩu trong asm_users.pass. Đăng nhập so sánh chính xác mật khẩu, kể cả chữ hoa và khoảng trắng. Người có quyền đọc bảng hoặc bản sao lưu có thể xem mật khẩu. Chỉ dùng dữ liệu thử nghiệm, tránh dùng mật khẩu thật.
 
-```bash
-read -rs -p "Mật khẩu: " pw
-printf '%s' "$pw" | node -e "const s=require('fs').readFileSync(0,'utf8');if(!s.trim()||Buffer.byteLength(s)>72)process.exit(1);console.log(require('bcryptjs').hashSync(s,12))"
-unset pw
-```
-
-Trong SSMS, thay mã nhân viên và chuỗi hash bằng giá trị thực rồi chạy một lần. Chỉ thực hiện cho nhân viên IT đã xác minh.
-
-```sql
-DECLARE @id varchar(20) = 'NV001', @hash varchar(255) = '<bcrypt>';
-INSERT INTO dbo.asm_users (user_no, pass, active)
-SELECT emp_no, @hash, 1 FROM dbo.bas_emp
-WHERE emp_no = @id AND dept_no = 'DO0005' AND LEN(@hash) = 60
-  AND NOT EXISTS (SELECT 1 FROM dbo.asm_users WHERE user_no = @id);
-```
+Tài khoản IT đầu tiên cần thuộc DO0005 và active = 1. Quản trị viên cần đặt lại mật khẩu đã lưu theo bcrypt hoặc AES trước khi đăng nhập. Các tiền tố $2a$, $2b$, $2y$ và asm:v1: dành riêng cho dữ liệu cũ.
 
 ### Thử trong Swagger
 

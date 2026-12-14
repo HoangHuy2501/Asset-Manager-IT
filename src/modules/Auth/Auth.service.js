@@ -1,18 +1,15 @@
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const ApiError = require('../../utils/ApiError');
 const repository = require('./Auth.repository');
 
-const { timingSafeEqual, createHash } = require('node:crypto');
-// Invalidate tokens issued before password checks were restored.
+const { timingSafeEqual } = require('node:crypto');
 const issuer = 'asset-manager-it-v2';
 
-async function matches(pass, stored) {
-    if (!stored) return false;
-    if (/^\$2[aby]\$/.test(stored)) return bcrypt.compare(pass, stored);
-    // Compatibility with existing plaintext rows until they are migrated.
-    const digest = value => createHash('sha256').update(value).digest();
-    return timingSafeEqual(digest(pass), digest(stored));
+function matches(pass, stored) {
+    if (!stored || /^\$2[aby]\$|^asm:v1:/.test(stored)) return false;
+    const input = Buffer.from(pass);
+    const expected = Buffer.from(stored);
+    return input.length === expected.length && timingSafeEqual(input, expected);
 }
 
 const lifetime = '365d';
@@ -39,8 +36,11 @@ exports.register = async (body, creator) => {
         throw ApiError.Forbidden('Chỉ phòng IT (DO0005) được tạo tài khoản');
     }
     const { userNo, pass } = credentials(body);
+    if (/^\$2[aby]\$|^asm:v1:/.test(pass)) {
+        throw ApiError.BadRequest('Mật khẩu có tiền tố dành riêng cho dữ liệu cũ');
+    }
     try {
-        const account = await repository.create(userNo, await bcrypt.hash(pass, 12));
+        const account = await repository.create(userNo, pass);
         if (!account) throw ApiError.NotFound('Mã nhân viên không tồn tại');
         return account;
     } catch (error) {
@@ -55,7 +55,7 @@ exports.login = async body => {
     const { userNo, pass } = credentials(body);
     const key = secret();
     const account = await repository.credentials(userNo);
-    if (!account || !await matches(pass, account.pass)) {
+    if (!account || !matches(pass, account.pass)) {
         throw ApiError.Unauthorized('Sai mã nhân viên, mật khẩu hoặc tài khoản chưa hoạt động');
     }
     const token = jwt.sign({ user_no: account.user_no, dept_no: account.dept_no?.trim() ?? null }, key, {
