@@ -3,16 +3,44 @@ const jwt = require('jsonwebtoken');
 const ApiError = require('../../utils/ApiError');
 const repository = require('./Auth.repository');
 
-const { timingSafeEqual, createHash } = require('node:crypto');
-// Invalidate tokens issued before password checks were restored.
 const issuer = 'asset-manager-it-v2';
+const { randomBytes, createCipheriv, createDecipheriv, timingSafeEqual } = require('node:crypto');
+const prefix = 'asm:v1:';
+
+function encryptionKey() {
+    const key = process.env.ASM_PASSWORD_KEY;
+    if (!/^[0-9a-f]{64}$/i.test(key || '') || key === process.env.JWT_SECRET) {
+        throw new ApiError(503, 'Cần ASM_PASSWORD_KEY riêng gồm 64 ký tự hex');
+    }
+    return Buffer.from(key, 'hex');
+}
+
+function encrypt(pass) {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', encryptionKey(), iv);
+    const data = Buffer.concat([cipher.update(pass, 'utf8'), cipher.final()]);
+    return prefix + Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
+}
+
+function equal(a, b) {
+    const left = Buffer.from(a);
+    const right = Buffer.from(b);
+    return left.length === right.length && timingSafeEqual(left, right);
+}
 
 async function matches(pass, stored) {
     if (!stored) return false;
     if (/^\$2[aby]\$/.test(stored)) return bcrypt.compare(pass, stored);
-    // Compatibility with existing plaintext rows until they are migrated.
-    const digest = value => createHash('sha256').update(value).digest();
-    return timingSafeEqual(digest(pass), digest(stored));
+    if (!stored.startsWith(prefix)) return equal(pass, stored);
+    const key = encryptionKey();
+    try {
+        const raw = Buffer.from(stored.slice(prefix.length), 'base64');
+        const decipher = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12));
+        decipher.setAuthTag(raw.subarray(12, 28));
+        return equal(pass, Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]));
+    } catch {
+        return false;
+    }
 }
 
 const lifetime = '365d';
@@ -40,7 +68,7 @@ exports.register = async (body, creator) => {
     }
     const { userNo, pass } = credentials(body);
     try {
-        const account = await repository.create(userNo, await bcrypt.hash(pass, 12));
+        const account = await repository.create(userNo, encrypt(pass));
         if (!account) throw ApiError.NotFound('Mã nhân viên không tồn tại');
         return account;
     } catch (error) {

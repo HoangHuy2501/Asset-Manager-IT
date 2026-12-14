@@ -32,6 +32,16 @@ Cấu hình SQL Server trong `.env`. Tạo khóa riêng bằng lệnh sau và l�
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
+### Khóa mã hóa tài khoản mới
+
+Tạo khóa một lần bằng lệnh dưới đây. Lưu kết quả vào ASM_PASSWORD_KEY trong .env trên backend, tách biệt với JWT_SECRET. Sao lưu khóa an toàn và dùng cùng một giá trị trên mọi máy chủ.
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Đăng ký mới lưu mật khẩu mã hóa AES-256-GCM với tiền tố asm:v1:. Ai có cả khóa và dữ liệu đều có thể giải mã. Mất hoặc đổi khóa sẽ khiến tài khoản đã mã hóa không đăng nhập được. Tài khoản bcrypt và dạng rõ cũ vẫn được kiểm tra, không tự chuyển đổi. Tiền tố asm:v1: dành riêng cho dữ liệu mã hóa.
+
 ### Tài khoản IT đầu tiên
 
 Nếu đã có tài khoản IT hoạt động với mật khẩu bcrypt, bỏ qua bước này.
