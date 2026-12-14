@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Asset Manager IT API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Tài liệu cho các API được đăng ký trong app.js.
     Mở /api-docs trên backend đang chạy để xem và gọi thử API.
@@ -13,6 +13,8 @@ tags:
     description: Chỉ IT DO0005 đã đăng nhập. Dùng DELETE để thu hồi toàn bộ quyền.
   - name: Auth
     description: Đăng nhập rồi dán data.token vào Authorize, không thêm tiền tố Bearer.
+  - name: Employee
+    description: Tra cứu nhân viên và tài khoản. Đăng nhập rồi dán data.token vào Authorize.
   - name: Dashboard
     description: Thống kê thiết bị IT
   - name: Igament
@@ -270,6 +272,89 @@ paths:
           description: Thiếu cấu hình JWT
         '500':
           description: Lỗi máy chủ
+  /api/auth/employee/register/{user_no}:
+    get:
+      tags: [Employee]
+      operationId: getEmployeeForRegistration
+      summary: Tra cứu nhân viên trước khi đăng ký tài khoản
+      description: |
+        Chỉ tra cứu thông tin. Dùng POST /api/auth/register để tạo tài khoản.
+        Tài khoản đang hoạt động sẽ trả 404. Tài khoản bị khóa có thể vẫn trả 200
+        vì bước kiểm tra chỉ xét active = 1. Khi đó đăng ký lại có thể trả 409.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_no
+          in: path
+          required: true
+          description: Mã nhân viên trong bas_emp.emp_no.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 20
+          example: '10224'
+      responses:
+        '200':
+          description: Tìm thấy thông tin nhân viên và bộ phận.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Thông tin nhân viên}
+                  data:
+                    $ref: '#/components/schemas/Employee'
+        '404':
+          description: |
+            Nhân viên đã có tài khoản hoạt động hoặc không tìm thấy nhân viên kèm phòng ban.
+            Hai trường hợp trả cùng cấu trúc JSON, không có trường message.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, errors]
+                properties:
+                  status: {type: integer, enum: [404]}
+                  errors: {type: array, items: {}, example: []}
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '500':
+          $ref: '#/components/responses/EmployeeServerError'
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+  /api/auth/employee:
+    get:
+      tags: [Employee]
+      operationId: listRegisteredEmployees
+      summary: Lấy danh sách nhân viên đã đăng ký tài khoản
+      description: |
+        Bao gồm tài khoản hoạt động và bị khóa có thông tin nhân viên và phòng ban tương ứng.
+        Không phân trang. Nếu không có kết quả, data là mảng rỗng.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách tài khoản kèm bộ phận và thời điểm cập nhật.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Danh sách nhân viên đã đăng ký tài khoản}
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RegisteredEmployee'
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '500':
+          $ref: '#/components/responses/EmployeeServerError'
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
   /api/dashboard:
     get:
       operationId: getDashboardDeviceTotals
@@ -406,6 +491,32 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    Employee:
+      type: object
+      required: [user_no, emp_name, dept_no, dept_name]
+      properties:
+        user_no: {type: string, example: '10224'}
+        emp_name: {type: string, nullable: true, example: Nguyễn Văn An}
+        dept_no: {type: string, example: DO0005}
+        dept_name: {type: string, nullable: true, example: IT}
+    RegisteredEmployee:
+      allOf:
+        - $ref: '#/components/schemas/Employee'
+        - type: object
+          required: [active, updated_at]
+          properties:
+            active:
+              type: integer
+              enum: [0, 1]
+              description: 0 là bị khóa, 1 là đang hoạt động.
+              example: 1
+            updated_at: {type: string, format: date-time, example: '2026-12-14T02:30:00.000Z'}
+    EmployeeError:
+      type: object
+      required: [success, message]
+      properties:
+        success: {type: boolean, enum: [false]}
+        message: {type: string}
     DepartmentCounts:
       type: object
       properties:
@@ -497,6 +608,27 @@ components:
           enum: [0]
           description: Giá trị cố định của API hiện tại.
   responses:
+    EmployeeUnauthorized:
+      description: Thiếu token, token không hợp lệ hoặc phiên đã bị thu hồi.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EmployeeError'
+          example: {success: false, message: 'Thiếu Bearer token'}
+    EmployeeServerError:
+      description: Lỗi khi xử lý truy vấn.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EmployeeError'
+          example: {success: false, message: 'Lỗi máy chủ'}
+    EmployeeAuthUnavailable:
+      description: Cấu hình JWT chưa hợp lệ.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EmployeeError'
+          example: {success: false, message: 'Cần cấu hình JWT_SECRET ít nhất 32 ký tự'}
     InternalServerError:
       description: Lỗi nội bộ khi xử lý yêu cầu, ví dụ khi truy vấn cơ sở dữ liệu thất bại.
       content:
