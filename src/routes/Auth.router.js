@@ -19,21 +19,8 @@ router.post('/register', authenticate, limit, asyncHandler(controller.register))
 router.post('/login', limit, asyncHandler(controller.login));
 router.get('/me', authenticate, asyncHandler(controller.me));
 router.post('/logout', authenticate, asyncHandler(controller.logout));
-const employees = require('express').Router();
-employees.use(authenticate);
-employees.get('/register', (req, res, next) => next(ApiError.BadRequest('Vui lòng nhập mã nhân viên')));
-employees.get('/register/:user_no', asyncHandler(controller.getEmployee));
-employees.get('/', asyncHandler(controller.listRegisteredEmployees));
-employees.use((err, req, res, next) => {
-    if (err instanceof ApiError) return next(err);
-    console.error('Employee request failed:', err.name, err.code, err.number);
-    if (err.code === 'ETIMEOUT') {
-        return next(new ApiError(504, 'Truy vấn nhân viên quá thời gian chờ. Vui lòng thử lại.'));
-    }
-    const message = req.path === '/' ? 'Không thể tải danh sách nhân viên' : 'Không thể tra cứu nhân viên';
-    next(new ApiError(500, message));
-});
-router.use('/employee', employees);
+router.get('/employee/register/:user_no', authenticate, asyncHandler(controller.getEmployee));
+router.get('/employee', authenticate, asyncHandler(controller.listRegisteredEmployees));
 router.use((err, req, res, next) => {
     if (res.headersSent) return next(err);
     if (err instanceof ApiError) {

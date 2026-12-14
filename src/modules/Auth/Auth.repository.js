@@ -29,12 +29,10 @@ exports.credentials = async userNo => {
 exports.getEmployee = async userNo => {
     const query = await request(userNo);
     const result = await query.query(`
-        SELECT b.emp_no AS user_no, b.emp_name, b.dept_no, d.dept_name,
-               CASE WHEN u.user_no IS NULL THEN 0 ELSE 1 END AS registered
+        SELECT b.emp_no AS user_no, b.emp_name, b.dept_no, d.dept_name
         FROM dbo.bas_emp b
-        JOIN dbo.bas_dept d ON d.dept_no = b.dept_no
-        LEFT JOIN dbo.asm_users u ON u.user_no = b.emp_no
-        WHERE b.emp_no = @user_no
+        join dbo.bas_dept d on d.dept_no = b.dept_no
+        WHERE emp_no = @user_no
     `);
     return result.recordset[0];
 };
