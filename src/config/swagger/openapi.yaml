@@ -279,8 +279,7 @@ paths:
       summary: Tra cứu nhân viên trước khi đăng ký tài khoản
       description: |
         Chỉ tra cứu thông tin. Dùng POST /api/auth/register để tạo tài khoản.
-        Tài khoản đang hoạt động sẽ trả 404. Tài khoản bị khóa có thể vẫn trả 200
-        vì bước kiểm tra chỉ xét active = 1. Khi đó đăng ký lại có thể trả 409.
+        Tài khoản đã đăng ký, kể cả tài khoản bị khóa, trả 409.
       security:
         - bearerAuth: []
       parameters:
@@ -306,22 +305,33 @@ paths:
                   message: {type: string, example: Thông tin nhân viên}
                   data:
                     $ref: '#/components/schemas/Employee'
-        '404':
-          description: |
-            Nhân viên đã có tài khoản hoạt động hoặc không tìm thấy nhân viên kèm phòng ban.
-            Hai trường hợp trả cùng cấu trúc JSON, không có trường message.
+        '400':
+          description: Mã nhân viên phải có từ 1 đến 20 ký tự
           content:
             application/json:
               schema:
-                type: object
-                required: [status, errors]
-                properties:
-                  status: {type: integer, enum: [404]}
-                  errors: {type: array, items: {}, example: []}
+                $ref: '#/components/schemas/EmployeeError'
+              example: {success: false, message: 'Mã nhân viên phải có từ 1 đến 20 ký tự'}
+        '404':
+          description: Không tìm thấy nhân viên
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeError'
+              example: {success: false, message: 'Không tìm thấy nhân viên'}
+        '409':
+          description: Mã nhân viên đã được đăng ký tài khoản
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeError'
+              example: {success: false, message: 'Mã nhân viên đã được đăng ký tài khoản'}
         '401':
           $ref: '#/components/responses/EmployeeUnauthorized'
         '500':
           $ref: '#/components/responses/EmployeeServerError'
+        '504':
+          $ref: '#/components/responses/EmployeeTimeout'
         '503':
           $ref: '#/components/responses/EmployeeAuthUnavailable'
   /api/auth/employee:
@@ -353,6 +363,8 @@ paths:
           $ref: '#/components/responses/EmployeeUnauthorized'
         '500':
           $ref: '#/components/responses/EmployeeServerError'
+        '504':
+          $ref: '#/components/responses/EmployeeTimeout'
         '503':
           $ref: '#/components/responses/EmployeeAuthUnavailable'
   /api/dashboard:
@@ -615,13 +627,24 @@ components:
           schema:
             $ref: '#/components/schemas/EmployeeError'
           example: {success: false, message: 'Thiếu Bearer token'}
+    EmployeeTimeout:
+      description: Truy vấn nhân viên vượt quá thời gian chờ.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EmployeeError'
+          example: {success: false, message: 'Truy vấn nhân viên quá thời gian chờ. Vui lòng thử lại.'}
     EmployeeServerError:
       description: Lỗi khi xử lý truy vấn.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/EmployeeError'
-          example: {success: false, message: 'Lỗi máy chủ'}
+          examples:
+            lookup:
+              value: {success: false, message: 'Không thể tra cứu nhân viên'}
+            list:
+              value: {success: false, message: 'Không thể tải danh sách nhân viên'}
     EmployeeAuthUnavailable:
       description: Cấu hình JWT chưa hợp lệ.
       content:
