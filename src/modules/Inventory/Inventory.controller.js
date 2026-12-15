@@ -25,3 +25,13 @@ exports.CreateInventory = async (req, res) => {
     const inventory = await InventoryService.CreateInventory(req.user.user_no, req.body);
     return res.status(201).json(ApiSuccess.created('Đã tạo phiếu kiểm kê', inventory));
 };
+
+// lấy danh sách thiết bị
+exports.GetListInventoryDevice = async (req, res, next) => {
+    try {
+        const results = await InventoryRepository.GetListInventoryDevice(req.params.inventory_no);
+        return res.json(ApiSuccess.getSelect('list inventory device', results));
+    } catch (error) {
+        return next(error);
+    }
+}
