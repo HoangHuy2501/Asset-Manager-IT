@@ -1,0 +1,49 @@
+
+const { getPool, sql } = require('../../config/connectData')
+class InventoryRepository {
+    // danh sách kiểm kê hàng tồn kho
+    async GetListInventory(dept_no, month, year) {
+        try {
+            const pool = await getPool();
+            const result = await pool.request()
+                .input('dept_no', sql.VarChar, dept_no)
+                .input('month', sql.Int, month)
+                .input('year', sql.Int, year)
+                .query(`
+                DECLARE @CurrentDate DATE = GETDATE();
+                DECLARE @CheckDate DATE = ISNULL(DATEFROMPARTS(@year, @month, 1), DATEFROMPARTS(YEAR(@CurrentDate), MONTH(@CurrentDate), 1));
+                DECLARE @EndDate DATE = DATEADD(MONTH, 1, @CheckDate);
+                ;WITH LatestSheet AS (
+                    SELECT id,dept_no,sheet_no,sheet_date,
+                        ROW_NUMBER() OVER (PARTITION BY dept_no ORDER BY sheet_date DESC, id DESC) AS rn
+                    FROM oa_goods_pur_req1
+                    WHERE dept_no = @dept_no AND sheet_date < @EndDate
+                ),
+                LatestByDept AS (
+                    SELECT *
+                    FROM LatestSheet
+                    WHERE rn = 1
+                )
+                SELECT
+                    a.dept_no, a.sheet_no,b.fee_no,b.def02,b.req_date,b.def05 AS device_no,b.rem,
+                    CONVERT(VARCHAR(10), a.sheet_date, 111) AS sheet_date,
+                    i.sheet_sta AS inventory_sheet_sta,
+                    CASE WHEN a.sheet_date >= @CheckDate AND a.sheet_date < @EndDate THEN 'yes' -- đã có ở T8
+                        WHEN i.dept_no IS NULL THEN 'not_create' --chưa tạo phiếu
+                        when i.sheet_sta=4 then i.status -- phiếu tháng này đã kiểm thành công
+                        when i.sheet_sta=3 then 'confirm' -- bộ phận kiểm kê đã xác nhận
+                        when i.sheet_sta=2 then inf.status_it -- IT đã xác nhận
+                        when i.sheet_sta=1 then 'checking' -- IT đang check
+                        else 'check_inventory' end  AS inventory_status
+                FROM LatestByDept a
+                LEFT JOIN oa_goods_pur_req2 b  ON a.sheet_no = b.sheet_no
+                LEFT JOIN asm_inventory i ON i.dept_no = a.dept_no AND i.[month] = MONTH(@CheckDate) AND i.[year] = YEAR(@CheckDate)
+                left join asm_inventory_fail inf on inf.inventory_no= i.inventory_no
+                `)
+            return result.recordset;
+        } catch (error) {
+            throw error
+        }
+    }
+}
+module.exports = new InventoryRepository();
