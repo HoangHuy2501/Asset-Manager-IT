@@ -470,11 +470,16 @@ paths:
         lớn hơn khi trùng ngày phiếu. Có thể trả về chi tiết từ phiếu của kỳ
         trước nếu tháng được chọn chưa có phiếu T8. Trạng thái kiểm kê được
         tra theo phòng ban và kỳ được chọn. Nếu thiếu tháng hoặc năm, dùng
-        tháng và năm hiện tại theo SQL Server. API không yêu cầu đăng nhập.
+        tháng và năm hiện tại theo SQL Server.
+        Phòng ban của tài khoản được tra từ hồ sơ nhân viên hiện tại.
+      security:
+        - bearerAuth: []
       parameters:
         - in: query
           name: dept_no
-          description: Mã phòng ban. Bỏ qua tham số này sẽ nhận danh sách rỗng.
+          description: |
+            Chỉ dùng cho tài khoản IT (DO0005). Nếu IT bỏ qua, API trả danh sách rỗng.
+            Tài khoản ngoài IT luôn truy vấn phòng ban của mình, kể cả khi gửi dept_no.
           schema: {type: string, example: DO0062}
         - in: query
           name: month
@@ -513,6 +518,17 @@ paths:
                     sheet_date: '2026/09/01'
                     inventory_sheet_sta: null
                     inventory_status: 'yes'
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Tài khoản chưa có phòng ban.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeError'
+              example: {success: false, message: 'Tài khoản chưa có phòng ban'}
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
 components:
