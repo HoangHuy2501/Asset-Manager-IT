@@ -29,3 +29,11 @@ exports.CreateInventory = async (userNo, body) => {
         throw error;
     }
 };
+
+exports.GetListInventoryDevice = search => {
+    if (search !== undefined && (typeof search !== 'string' || search.length > 4000)) {
+        throw ApiError.BadRequest('search phải là chuỗi tối đa 4000 ký tự');
+    }
+
+    return InventoryRepository.GetListInventoryDevice(search?.trim() || null);
+};

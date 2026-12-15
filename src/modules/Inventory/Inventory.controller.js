@@ -27,11 +27,8 @@ exports.CreateInventory = async (req, res) => {
 };
 
 // lấy danh sách thiết bị
-exports.GetListInventoryDevice = async (req, res, next) => {
-    try {
-        const results = await InventoryRepository.GetListInventoryDevice(req.params.inventory_no);
-        return res.json(ApiSuccess.getSelect('list inventory device', results));
-    } catch (error) {
-        return next(error);
-    }
-}
+exports.GetListInventoryDevice = async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const results = await InventoryService.GetListInventoryDevice(req.query.search);
+    return res.json(ApiSuccess.getSelect('list inventory device', results));
+};

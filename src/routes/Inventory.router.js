@@ -9,6 +9,8 @@ router.get('/list', (req, res, next) => {
     next();
 }, authenticate, InventoryController.GetListInventory);
 
+router.get('/list-device', authenticate, asyncHandler(InventoryController.GetListInventoryDevice));
+
 router.post('/create', authenticate, asyncHandler(InventoryController.CreateInventory));
 
 router.use((error, req, res, next) => {

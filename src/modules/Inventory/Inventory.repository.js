@@ -63,19 +63,20 @@ class InventoryRepository {
 
         return result.recordset[0];
     }
-    // lấy danh sách thiết bị trong phiếu kiểm kê
-    async GetListInventoryDevice(inventory_no) {
-        try {
-            const pool = await getPool();
-            const result = await pool.request()
-                .input('inventory_no', sql.Int, inventory_no)
-                .query(`
-                    select top 100 equ_no, equ_name from eqm_bas
-                `);
-            return result.recordset;
-        } catch (error) {
-            throw error;
-        }
+    // lấy danh sách thiết bị
+    async GetListInventoryDevice(search) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('search', sql.NVarChar(4000), search)
+            .query(`
+                SELECT TOP (100) equ_no, equ_name
+                FROM eqm_bas
+                WHERE @search IS NULL
+                    OR CHARINDEX(@search, equ_no) > 0
+                    OR CHARINDEX(@search, equ_name) > 0
+                ORDER BY equ_no, equ_name;
+            `);
+        return result.recordset;
     }
 }
 module.exports = new InventoryRepository();
