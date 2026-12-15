@@ -538,7 +538,8 @@ paths:
       summary: Tạo phiếu kiểm kê cho phòng ban của người đăng nhập
       description: |
         Backend lấy mã người tạo từ phiên đăng nhập và mã phòng ban từ hồ sơ
-        nhân viên hiện tại. Mỗi phòng ban có một phiếu trong mỗi kỳ.
+        nhân viên hiện tại. Kỳ kiểm kê lấy theo tháng và năm hiện tại của SQL Server.
+        Mỗi phòng ban có một phiếu trong mỗi kỳ.
         SQL Server sinh inventory_no và khởi tạo sheet_sta = 0, status = waiting.
       security:
         - bearerAuth: []
@@ -548,17 +549,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [month, year]
+              required: [total_device]
+              additionalProperties: false
               properties:
-                month: {type: integer, minimum: 1, maximum: 12, example: 12}
-                year:
-                  type: integer
-                  minimum: 1
-                  maximum: 9999
-                  description: Kỳ 12/9999 nằm ngoài phạm vi API danh sách kiểm kê.
-                  example: 2026
-                total_device: {type: integer, minimum: 0, maximum: 2147483647, nullable: true}
-                notes: {type: string, nullable: true}
+                total_device: {type: integer, minimum: 0, maximum: 2147483647, example: 25}
       responses:
         '201':
           description: Tạo phiếu thành công.
@@ -581,7 +575,7 @@ paths:
                       year: {type: integer}
                       sheet_sta: {type: integer, enum: [0]}
                       status: {type: string, enum: [waiting]}
-                      total_device: {type: integer, nullable: true}
+                      total_device: {type: integer}
                       notes: {type: string, nullable: true}
                       created_at: {type: string, format: date-time}
                       updated_at: {type: string, format: date-time}
