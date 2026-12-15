@@ -553,6 +553,7 @@ paths:
               additionalProperties: false
               properties:
                 total_device: {type: integer, minimum: 0, maximum: 2147483647, example: 25}
+                notes: {type: string, nullable: true, example: Kiểm kê cuối tháng}
       responses:
         '201':
           description: Tạo phiếu thành công.
