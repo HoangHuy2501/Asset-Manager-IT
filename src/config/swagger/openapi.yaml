@@ -22,7 +22,7 @@ tags:
   - name: Department
     description: Danh sách phòng ban
   - name: Inventory
-    description: Kiểm kê (đang phát triển)
+    description: Danh sách thiết bị và trạng thái kiểm kê
 paths:
   /api/Permission/list:
     get:
@@ -464,24 +464,55 @@ paths:
     get:
       operationId: getListInventory
       tags: [Inventory]
-      summary: Đang phát triển – hiện trả thống kê máy Igament
-      description: Controller đang gọi CountMachinesModel(), chưa truy vấn phiếu asm_inventory.
+      summary: Lấy danh sách thiết bị và trạng thái kiểm kê theo phòng ban
+      description: |
+        Lấy phiếu T8 mới nhất trước ngày đầu của tháng kế tiếp, ưu tiên `id`
+        lớn hơn khi trùng ngày phiếu. Có thể trả về chi tiết từ phiếu của kỳ
+        trước nếu tháng được chọn chưa có phiếu T8. Trạng thái kiểm kê được
+        tra theo phòng ban và kỳ được chọn. Nếu thiếu tháng hoặc năm, dùng
+        tháng và năm hiện tại theo SQL Server. API không yêu cầu đăng nhập.
+      parameters:
+        - in: query
+          name: dept_no
+          description: Mã phòng ban. Bỏ qua tham số này sẽ nhận danh sách rỗng.
+          schema: {type: string, example: DO0062}
+        - in: query
+          name: month
+          description: Tháng kiểm kê. Truyền cùng year để chọn kỳ.
+          schema: {type: integer, minimum: 1, maximum: 12, example: 9}
+        - in: query
+          name: year
+          description: Năm kiểm kê. Truyền cùng month để chọn kỳ. Kỳ 12/9999 không hợp lệ vì ngày kết thúc vượt phạm vi SQL Server.
+          schema: {type: integer, minimum: 1, maximum: 9999, example: 2026}
       responses:
         '200':
-          description: Thống kê máy Igament tạm thời.
+          description: Danh sách chi tiết phiếu. Mảng rỗng nếu phòng ban không có phiếu phù hợp.
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessResponse'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        minItems: 1
-                        maxItems: 1
-                        items:
-                          $ref: '#/components/schemas/IgamentTotals'
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, enum: [list inventory]}
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InventoryItem'
+              example:
+                success: true
+                message: list inventory
+                data:
+                  - dept_no: DO0062
+                    sheet_no: T8-20260901
+                    fee_no: null
+                    def02: null
+                    req_date: null
+                    device_no: IT-001
+                    rem: null
+                    sheet_date: '2026/09/01'
+                    inventory_sheet_sta: null
+                    inventory_status: 'yes'
         '500':
           $ref: '#/components/responses/InternalServerError'
 components:
@@ -588,6 +619,49 @@ components:
           type: integer
           minimum: 0
           description: Thiết bị chờ phế (trạng thái 16).
+    InventoryItem:
+      type: object
+      required:
+        - dept_no
+        - sheet_no
+        - fee_no
+        - def02
+        - req_date
+        - device_no
+        - rem
+        - sheet_date
+        - inventory_sheet_sta
+        - inventory_status
+      properties:
+        dept_no: {type: string}
+        sheet_no: {type: string, description: Số phiếu T8 được chọn.}
+        fee_no: {type: string, nullable: true}
+        def02: {type: string, nullable: true}
+        req_date: {type: string, format: date-time, nullable: true}
+        device_no: {type: string, nullable: true}
+        rem: {type: string, nullable: true}
+        sheet_date:
+          type: string
+          description: Ngày phiếu T8 theo định dạng yyyy/MM/dd.
+          example: '2026/09/01'
+        inventory_sheet_sta:
+          type: integer
+          nullable: true
+          description: Giá trị sheet_sta của phiếu kiểm kê trong kỳ được chọn. Null nếu chưa có phiếu.
+        inventory_status:
+          type: string
+          nullable: true
+          description: |
+            Áp dụng theo thứ tự ưu tiên sau:
+
+            - `yes` nếu phiếu T8 thuộc kỳ được chọn.
+            - `not_create` nếu chưa có phiếu kiểm kê trong kỳ.
+            - Giá trị `asm_inventory.status` nếu `sheet_sta = 4`.
+            - `confirm` nếu `sheet_sta = 3`.
+            - Giá trị `asm_inventory_fail.status_it` nếu `sheet_sta = 2`.
+              Có thể là null khi không có dòng lỗi tương ứng.
+            - `checking` nếu `sheet_sta = 1`.
+            - `check_inventory` cho các trạng thái còn lại.
     IgamentTotals:
       type: object
       required: [Total_Active, Total_In_WHS]
