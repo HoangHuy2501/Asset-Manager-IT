@@ -45,21 +45,19 @@ class InventoryRepository {
             throw error
         }
     }
-    async CreateInventory({ userNo, deptNo, month, year, totalDevice, notes }) {
+    async CreateInventory({ userNo, deptNo, totalDevice }) {
         const pool = await getPool();
         const result = await pool.request()
             .input('user_no', sql.VarChar(20), userNo)
             .input('dept_no', sql.VarChar(20), deptNo)
-            .input('month', sql.TinyInt, month)
-            .input('year', sql.SmallInt, year)
             .input('total_device', sql.Int, totalDevice)
-            .input('notes', sql.NVarChar(sql.MAX), notes)
             .query(`
+                DECLARE @CurrentDate date = GETDATE();
                 DECLARE @created TABLE (inventory_no int NOT NULL);
 
-                INSERT INTO dbo.asm_inventory (user_no, dept_no, [month], [year], total_device, notes)
+                INSERT INTO dbo.asm_inventory (user_no, dept_no, [month], [year], total_device)
                 OUTPUT inserted.inventory_no INTO @created (inventory_no)
-                VALUES (@user_no, @dept_no, @month, @year, @total_device, @notes);
+                VALUES (@user_no, @dept_no, MONTH(@CurrentDate), YEAR(@CurrentDate), @total_device);
 
                 SELECT i.inventory_no, i.user_no, i.dept_no, i.[month], i.[year],
                        i.sheet_sta, i.[status], i.total_device, i.notes, i.created_at, i.updated_at
