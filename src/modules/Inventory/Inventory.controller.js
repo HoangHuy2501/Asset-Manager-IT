@@ -1,12 +1,21 @@
-const InventoryRepository = require('./Inventory.repository')
-const ApiSuccess = require("../../utils/ApiSuccess");
+const InventoryRepository = require('./Inventory.repository');
+const AuthRepository = require('../Auth/Auth.repository');
+const ApiError = require('../../utils/ApiError');
+const ApiSuccess = require('../../utils/ApiSuccess');
 
-// danh sách kiểm kê hàng tồn kho
 exports.GetListInventory = async (req, res, next) => {
     try {
-        const results = await InventoryRepository.GetListInventory(req.query.dept_no, req.query.month, req.query.year)
+        const employee = await AuthRepository.getEmployee(req.user.user_no);
+        const employeeDept = employee?.dept_no?.trim();
+        if (!employeeDept) {
+            throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
+        }
+
+        const { dept_no, month, year } = req.query;
+        const department = employeeDept.toUpperCase() === 'DO0005' ? dept_no : employeeDept;
+        const results = await InventoryRepository.GetListInventory(department, month, year);
         return res.json(ApiSuccess.getSelect('list inventory', results));
     } catch (error) {
-        return next(error)
+        return next(error);
     }
-}
+};
