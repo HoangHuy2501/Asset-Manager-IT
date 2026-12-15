@@ -54,16 +54,11 @@ class InventoryRepository {
             .input('notes', sql.NVarChar(sql.MAX), notes)
             .query(`
                 DECLARE @CurrentDate date = GETDATE();
-                DECLARE @created TABLE (inventory_no int NOT NULL);
 
                 INSERT INTO dbo.asm_inventory (user_no, dept_no, [month], [year], total_device, notes)
-                OUTPUT inserted.inventory_no INTO @created (inventory_no)
                 VALUES (@user_no, @dept_no, MONTH(@CurrentDate), YEAR(@CurrentDate), @total_device, @notes);
 
-                SELECT i.inventory_no, i.user_no, i.dept_no, i.[month], i.[year],
-                       i.sheet_sta, i.[status], i.total_device, i.notes, i.created_at, i.updated_at
-                FROM dbo.asm_inventory AS i
-                INNER JOIN @created AS c ON c.inventory_no = i.inventory_no;
+                SELECT CAST(SCOPE_IDENTITY() AS int) AS inventory_no;
             `);
 
         return result.recordset[0];
