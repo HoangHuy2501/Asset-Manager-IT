@@ -1,6 +1,16 @@
-var express = require('express');
-var router = express.Router();
+const router = require('express').Router();
+const authenticate = require('../middleware/authenticate');
 const InventoryController = require('../modules/Inventory/Inventory.controller');
-/* GET home page. */
-router.get('/list', InventoryController.GetListInventory);
+const ApiError = require('../utils/ApiError');
+
+router.get('/list', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+}, authenticate, InventoryController.GetListInventory);
+
+router.use((error, req, res, next) => {
+    if (res.headersSent || !(error instanceof ApiError)) return next(error);
+    return res.status(error.status).json({ success: false, message: error.message });
+});
+
 module.exports = router;
