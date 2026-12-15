@@ -1,3 +1,4 @@
+const InventoryService = require('./Inventory.service');
 const InventoryRepository = require('./Inventory.repository');
 const AuthRepository = require('../Auth/Auth.repository');
 const ApiError = require('../../utils/ApiError');
@@ -18,4 +19,9 @@ exports.GetListInventory = async (req, res, next) => {
     } catch (error) {
         return next(error);
     }
+};
+
+exports.CreateInventory = async (req, res) => {
+    const inventory = await InventoryService.CreateInventory(req.user.user_no, req.body);
+    return res.status(201).json(ApiSuccess.created('Đã tạo phiếu kiểm kê', inventory));
 };

@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const asyncHandler = require('../middleware/asyncHandler');
 const authenticate = require('../middleware/authenticate');
 const InventoryController = require('../modules/Inventory/Inventory.controller');
 const ApiError = require('../utils/ApiError');
@@ -7,6 +8,8 @@ router.get('/list', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
 }, authenticate, InventoryController.GetListInventory);
+
+router.post('/create', authenticate, asyncHandler(InventoryController.CreateInventory));
 
 router.use((error, req, res, next) => {
     if (res.headersSent || !(error instanceof ApiError)) return next(error);

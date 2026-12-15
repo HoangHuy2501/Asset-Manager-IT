@@ -45,5 +45,23 @@ class InventoryRepository {
             throw error
         }
     }
+    async CreateInventory({ userNo, deptNo, totalDevice, notes }) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('user_no', sql.VarChar(20), userNo)
+            .input('dept_no', sql.VarChar(20), deptNo)
+            .input('total_device', sql.Int, totalDevice)
+            .input('notes', sql.NVarChar(sql.MAX), notes)
+            .query(`
+                DECLARE @CurrentDate date = GETDATE();
+
+                INSERT INTO dbo.asm_inventory (user_no, dept_no, [month], [year], total_device, notes)
+                VALUES (@user_no, @dept_no, MONTH(@CurrentDate), YEAR(@CurrentDate), @total_device, @notes);
+
+                SELECT CAST(SCOPE_IDENTITY() AS int) AS inventory_no;
+            `);
+
+        return result.recordset[0];
+    }
 }
 module.exports = new InventoryRepository();
