@@ -531,6 +531,72 @@ paths:
           $ref: '#/components/responses/EmployeeAuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/create:
+    post:
+      operationId: createInventory
+      tags: [Inventory]
+      summary: Tạo phiếu kiểm kê cho phòng ban của người đăng nhập
+      description: |
+        Backend lấy mã người tạo từ phiên đăng nhập và mã phòng ban từ hồ sơ
+        nhân viên hiện tại. Mỗi phòng ban có một phiếu trong mỗi kỳ.
+        SQL Server sinh inventory_no và khởi tạo sheet_sta = 0, status = waiting.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [month, year]
+              properties:
+                month: {type: integer, minimum: 1, maximum: 12, example: 12}
+                year:
+                  type: integer
+                  minimum: 1
+                  maximum: 9999
+                  description: Kỳ 12/9999 nằm ngoài phạm vi API danh sách kiểm kê.
+                  example: 2026
+                total_device: {type: integer, minimum: 0, maximum: 2147483647, nullable: true}
+                notes: {type: string, nullable: true}
+      responses:
+        '201':
+          description: Tạo phiếu thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Đã tạo phiếu kiểm kê}
+                  data:
+                    type: object
+                    required: [inventory_no, user_no, dept_no, month, year, sheet_sta, status, total_device, notes, created_at, updated_at]
+                    properties:
+                      inventory_no: {type: integer}
+                      user_no: {type: string}
+                      dept_no: {type: string}
+                      month: {type: integer}
+                      year: {type: integer}
+                      sheet_sta: {type: integer, enum: [0]}
+                      status: {type: string, enum: [waiting]}
+                      total_device: {type: integer, nullable: true}
+                      notes: {type: string, nullable: true}
+                      created_at: {type: string, format: date-time}
+                      updated_at: {type: string, format: date-time}
+        '400':
+          description: Dữ liệu tạo phiếu không hợp lệ.
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Tài khoản chưa có phòng ban.
+        '409':
+          description: Phòng ban đã có phiếu kiểm kê trong kỳ.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 components:
   securitySchemes:
     bearerAuth:
