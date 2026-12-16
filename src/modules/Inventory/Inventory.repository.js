@@ -78,5 +78,55 @@ class InventoryRepository {
             `);
         return result.recordset;
     }
+    async CloseInventory({ inventoryNo, userNo, deptNo, rows }) {
+        const pool = await getPool();
+        await pool.request()
+            .input('inventory_no', sql.Int, inventoryNo)
+            .input('user_no', sql.VarChar(20), userNo)
+            .input('dept_no', sql.VarChar(20), deptNo)
+            .input('failures', sql.NVarChar(sql.MAX), JSON.stringify(rows))
+            .query(`
+                SET XACT_ABORT ON;
+                BEGIN TRY
+                    BEGIN TRANSACTION;
+
+                    UPDATE dbo.asm_inventory
+                    SET sheet_sta = 1, updated_at = SYSDATETIMEOFFSET()
+                    WHERE inventory_no = @inventory_no
+                      AND user_no = @user_no
+                      AND dept_no = @dept_no
+                      AND sheet_sta = 0;
+
+                    IF @@ROWCOUNT = 0
+                    BEGIN
+                        IF EXISTS (
+                            SELECT 1 FROM dbo.asm_inventory
+                            WHERE inventory_no = @inventory_no
+                              AND user_no = @user_no AND dept_no = @dept_no
+                        )
+                            THROW 51102, 'Inventory is not open', 1;
+                        THROW 51101, 'Inventory is unavailable to this user', 1;
+                    END;
+
+                    IF @failures <> N'[]'
+                    BEGIN
+                        INSERT INTO dbo.asm_inventory_fail (inventory_no, id_device, id_device_receive, [status], notes)
+                        SELECT @inventory_no, id_device, id_device_receive, [status], notes
+                        FROM OPENJSON(@failures) WITH (
+                            id_device nvarchar(30),
+                            id_device_receive nvarchar(30),
+                            [status] varchar(10),
+                            notes nvarchar(max)
+                        );
+                    END;
+
+                    COMMIT TRANSACTION;
+                END TRY
+                BEGIN CATCH
+                    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+                    THROW;
+                END CATCH;
+            `);
+    }
 }
 module.exports = new InventoryRepository();
