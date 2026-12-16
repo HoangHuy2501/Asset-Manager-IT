@@ -835,6 +835,68 @@ paths:
           $ref: '#/components/responses/EmployeeAuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/it/failures/{id}/device:
+    patch:
+      operationId: updateITFailureDevice
+      tags: [Inventory]
+      summary: Cập nhật thiết bị và xác nhận dòng kiểm kê
+      description: |
+        Chỉ IT DO0005 được truy cập. Dùng asm_inventory_fail.id để tìm mã thiết bị.
+        Phiếu phải ở sheet_sta = 1 và dòng kiểm kê phải có status_it = not_check.
+        Người đăng nhập được ghi vào modify_user và it_checked_by.
+        Hai bảng được cập nhật trong cùng giao dịch.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          description: Khóa chính của dòng trong asm_inventory_fail.
+          schema: {type: integer, minimum: 1, maximum: 2147483647, example: 17}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [def03, equ_status, dept_no, link_desc]
+              properties:
+                def03: {type: string, example: '10224'}
+                equ_status: {type: string, minLength: 1, example: '13'}
+                dept_no: {type: string, minLength: 1, maxLength: 20, example: DO0005}
+                link_desc: {type: string, example: '10224'}
+      responses:
+        '200':
+          description: Thiết bị đã cập nhật và dòng kiểm kê đã xác nhận.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string}
+                  data:
+                    type: object
+                    required: [id, equ_no, status_it]
+                    properties:
+                      id: {type: integer, example: 17}
+                      equ_no: {type: string, example: '91503866'}
+                      status_it: {type: string, enum: [pass]}
+        '400':
+          description: ID hoặc dữ liệu cập nhật không hợp lệ.
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Chỉ bộ phận IT DO0005 được truy cập.
+        '404':
+          description: Không tìm thấy dòng kiểm kê hoặc thiết bị.
+        '409':
+          description: Dòng đã xử lý, phiếu không còn chờ IT hoặc mã thiết bị khớp nhiều dòng.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 components:
   securitySchemes:
     bearerAuth:
