@@ -37,3 +37,15 @@ exports.CloseInventory = async (req, res) => {
     const result = await InventoryService.CloseInventory(req.user.user_no, req.params.inventory_no, req.body);
     return res.json(ApiSuccess.updated('Đã chốt phiếu kiểm kê', result));
 };
+
+exports.GetPendingITInventory = async (req, res) => {
+    const rows = await InventoryService.GetPendingITInventory(req.user.user_no);
+    res.set('Cache-Control', 'no-store');
+    return res.json(ApiSuccess.getSelect('Danh sách phiếu chờ IT xác nhận', rows));
+};
+
+exports.GetPendingITInventoryDetails = async (req, res) => {
+    const rows = await InventoryService.GetPendingITInventoryDetails(req.user.user_no, req.params.inventory_no);
+    res.set('Cache-Control', 'no-store');
+    return res.json(ApiSuccess.getSelect('Chi tiết phiếu chờ IT xác nhận', rows));
+};
