@@ -104,7 +104,7 @@ function isValidCode(value) {
 
 async function requireIT(userNo) {
     if (!await AuthRepository.isIT(userNo)) {
-        throw ApiError.Forbidden('Chỉ bộ phận IT (DO0005) được xem phiếu chờ IT xác nhận');
+        throw ApiError.Forbidden('Chỉ bộ phận IT (DO0005) được xử lý phiếu chờ IT xác nhận');
     }
 }
 
@@ -133,4 +133,31 @@ exports.GetPendingITInventoryDetails = async (userNo, inventoryNumber) => {
 exports.CountPendingITInventory = async userNo => {
     await requireIT(userNo);
     return InventoryRepository.CountPendingITInventory();
+};
+
+exports.UpdateITFailureDevice = async (userNo, failureId, body) => {
+    await requireIT(userNo);
+    const id = Number(failureId);
+    if (!/^\d+$/.test(failureId) || id < 1 || id > 2147483647) {
+        throw ApiError.BadRequest('ID dòng kiểm kê không hợp lệ');
+    }
+
+    const { def03, equ_status, dept_no, link_desc } = body ?? {};
+    if (typeof def03 !== 'string' || typeof equ_status !== 'string' || !equ_status.trim() ||
+        typeof dept_no !== 'string' || !dept_no.trim() || dept_no.trim().length > 20 ||
+        typeof link_desc !== 'string') {
+        throw ApiError.BadRequest('Cần gửi def03, equ_status, dept_no và link_desc dưới dạng chuỗi hợp lệ');
+    }
+
+    try {
+        return await InventoryRepository.UpdateITFailureDevice({
+            id, userNo, def03, equStatus: equ_status.trim(), deptNo: dept_no.trim(), linkDesc: link_desc
+        });
+    } catch (error) {
+        if (error.number === 51111) throw ApiError.NotFound('Không tìm thấy dòng kiểm kê');
+        if (error.number === 51112) throw ApiError.Conflict('Dòng kiểm kê đã xử lý hoặc phiếu không còn chờ IT');
+        if (error.number === 51113) throw ApiError.NotFound('Không tìm thấy thiết bị của dòng kiểm kê');
+        if (error.number === 51114) throw ApiError.Conflict('Mã thiết bị khớp nhiều dòng trong eqm_bas');
+        throw error;
+    }
 };
