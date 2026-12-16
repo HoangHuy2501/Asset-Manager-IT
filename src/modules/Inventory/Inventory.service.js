@@ -1,5 +1,6 @@
 const InventoryRepository = require('./Inventory.repository');
 const AuthRepository = require('../Auth/Auth.repository');
+const notifyInventoryClosed = require('./Inventory.wecom.hook');
 const ApiError = require('../../utils/ApiError');
 
 exports.CreateInventory = async (userNo, body) => {
@@ -37,3 +38,64 @@ exports.GetListInventoryDevice = search => {
 
     return InventoryRepository.GetListInventoryDevice(search?.trim() || null);
 };
+
+exports.CloseInventory = async (userNo, inventoryNumber, body) => {
+    const inventoryNo = Number(inventoryNumber);
+    if (!/^\d+$/.test(inventoryNumber) || inventoryNo < 1 || inventoryNo > 2147483647) {
+        throw ApiError.BadRequest('inventory_no không hợp lệ');
+    }
+
+    const { result, failures = [] } = body ?? {};
+    if (!['pass', 'fail'].includes(result) || !Array.isArray(failures) ||
+        (result === 'pass' && failures.length > 0) || (result === 'fail' && failures.length === 0)) {
+        throw ApiError.BadRequest('Kết quả fail phải có dòng lỗi. Kết quả pass phải có danh sách lỗi rỗng');
+    }
+
+    const devices = new Set();
+    const rows = failures.map(row => {
+        const { id_device, dept_receive = null, status, notes = null } = row ?? {};
+        if (!isValidCode(id_device) || !['lack', 'surplus'].includes(status) ||
+            (dept_receive !== null && (status !== 'surplus' || !isValidCode(dept_receive))) ||
+            (notes !== null && typeof notes !== 'string')) {
+            throw ApiError.BadRequest('Dòng lỗi thiết bị không hợp lệ');
+        }
+
+        const device = id_device.trim();
+        const key = device.toUpperCase();
+        if (devices.has(key)) throw ApiError.BadRequest('Danh sách lỗi có mã thiết bị trùng');
+        devices.add(key);
+        return { id_device: device, dept_receive: dept_receive?.trim() ?? null, status, notes };
+    });
+
+    const employee = await AuthRepository.getEmployee(userNo);
+    const deptNo = employee?.dept_no?.trim();
+    if (!deptNo) throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
+
+    let closed;
+    try {
+        closed = await InventoryRepository.CloseInventory({ inventoryNo, userNo, deptNo, rows });
+    } catch (error) {
+        if (error.number === 51101) throw ApiError.Forbidden('Bạn không có quyền chốt phiếu kiểm kê này');
+        if (error.number === 51102) throw ApiError.Conflict('Chỉ được chốt phiếu kiểm kê khi sheet_sta = 0');
+        if (error.number === 2601 || error.number === 2627) throw ApiError.Conflict('Mã thiết bị bị trùng trong phiếu kiểm kê');
+        throw error;
+    }
+
+    const summary = { inventory_no: inventoryNo, sheet_sta: 1, result, fail_count: rows.length };
+    const { month, year, updated_at } = closed;
+    const wecomNotified = await notifyInventoryClosed({
+        ...summary,
+        month,
+        year,
+        updated_at,
+        dept_name: employee.dept_name?.trim() || deptNo,
+        emp_name: employee.emp_name?.trim() || userNo,
+        lack_count: rows.filter(row => row.status === 'lack').length,
+        surplus_count: rows.filter(row => row.status === 'surplus').length
+    });
+    return { ...summary, wecom_notified: wecomNotified };
+};
+
+function isValidCode(value) {
+    return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 30;
+}
