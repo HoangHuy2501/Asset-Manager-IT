@@ -156,7 +156,7 @@ class InventoryRepository {
         const result = await pool.request()
             .input('inventory_no', sql.Int, inventoryNo)
             .query(`
-                SELECT f.id_device, f.dept_receive, f.[status], f.notes,
+                SELECT f.id, f.id_device, f.dept_receive, f.[status], f.notes,
                        f.status_it, f.created_at, f.updated_at
                 FROM dbo.asm_inventory AS i
                 LEFT JOIN dbo.asm_inventory_fail AS f ON f.inventory_no = i.inventory_no
