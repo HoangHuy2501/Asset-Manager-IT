@@ -750,6 +750,38 @@ paths:
           $ref: '#/components/responses/EmployeeAuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/it/pending/count:
+    get:
+      operationId: countPendingITInventory
+      tags: [Inventory]
+      summary: Đếm số phiếu chờ IT xác nhận
+      description: Đếm mỗi phiếu có sheet_sta = 1 một lần, gồm cả phiếu pass và fail.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Số phiếu chờ IT xác nhận.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Số phiếu chờ IT xác nhận}
+                  data:
+                    type: object
+                    required: [total]
+                    properties:
+                      total: {type: integer, minimum: 0, example: 5}
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Chỉ bộ phận IT DO0005 được truy cập.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/Inventory/it/pending/{inventory_no}:
     get:
       operationId: getPendingITInventoryDetails

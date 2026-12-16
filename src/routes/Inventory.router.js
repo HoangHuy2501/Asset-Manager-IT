@@ -12,6 +12,7 @@ router.get('/list', (req, res, next) => {
 router.get('/list-device', authenticate, asyncHandler(InventoryController.GetListInventoryDevice));
 
 router.get('/it/pending', authenticate, asyncHandler(InventoryController.GetPendingITInventory));
+router.get('/it/pending/count', authenticate, asyncHandler(InventoryController.CountPendingITInventory));
 router.get('/it/pending/:inventory_no', authenticate, asyncHandler(InventoryController.GetPendingITInventoryDetails));
 
 router.post('/create', authenticate, asyncHandler(InventoryController.CreateInventory));

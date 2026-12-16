@@ -165,5 +165,14 @@ class InventoryRepository {
             `);
         return result.recordset;
     }
+    async CountPendingITInventory() {
+        const pool = await getPool();
+        const result = await pool.request().query(`
+            SELECT COUNT(*) AS total
+            FROM dbo.asm_inventory
+            WHERE sheet_sta = 1;
+        `);
+        return result.recordset[0].total;
+    }
 }
 module.exports = new InventoryRepository();
