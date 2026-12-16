@@ -80,18 +80,20 @@ class InventoryRepository {
     }
     async CloseInventory({ inventoryNo, userNo, deptNo, rows }) {
         const pool = await getPool();
-        await pool.request()
+        const result = await pool.request()
             .input('inventory_no', sql.Int, inventoryNo)
             .input('user_no', sql.VarChar(20), userNo)
             .input('dept_no', sql.VarChar(20), deptNo)
             .input('failures', sql.NVarChar(sql.MAX), JSON.stringify(rows))
             .query(`
                 SET XACT_ABORT ON;
+                DECLARE @closed TABLE ([month] tinyint, [year] smallint, updated_at datetimeoffset(3));
                 BEGIN TRY
                     BEGIN TRANSACTION;
 
                     UPDATE dbo.asm_inventory
                     SET sheet_sta = 1, updated_at = SYSDATETIMEOFFSET()
+                    OUTPUT inserted.[month], inserted.[year], inserted.updated_at INTO @closed
                     WHERE inventory_no = @inventory_no
                       AND user_no = @user_no
                       AND dept_no = @dept_no
@@ -121,12 +123,14 @@ class InventoryRepository {
                     END;
 
                     COMMIT TRANSACTION;
+                    SELECT [month], [year], updated_at FROM @closed;
                 END TRY
                 BEGIN CATCH
                     IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
                     THROW;
                 END CATCH;
             `);
+        return result.recordset[0];
     }
 }
 module.exports = new InventoryRepository();
