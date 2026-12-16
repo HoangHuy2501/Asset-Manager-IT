@@ -129,3 +129,8 @@ exports.GetPendingITInventoryDetails = async (userNo, inventoryNumber) => {
         return device.status === 'surplus' ? { ...device, dept_receive } : device;
     });
 };
+
+exports.CountPendingITInventory = async userNo => {
+    await requireIT(userNo);
+    return InventoryRepository.CountPendingITInventory();
+};

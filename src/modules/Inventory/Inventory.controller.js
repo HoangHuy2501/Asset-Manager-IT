@@ -49,3 +49,9 @@ exports.GetPendingITInventoryDetails = async (req, res) => {
     res.set('Cache-Control', 'no-store');
     return res.json(ApiSuccess.getSelect('Chi tiết phiếu chờ IT xác nhận', rows));
 };
+
+exports.CountPendingITInventory = async (req, res) => {
+    const total = await InventoryService.CountPendingITInventory(req.user.user_no);
+    res.set('Cache-Control', 'no-store');
+    return res.json(ApiSuccess.getSelect('Số phiếu chờ IT xác nhận', { total }));
+};
