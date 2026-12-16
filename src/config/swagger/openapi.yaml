@@ -859,10 +859,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [def03, equ_status, dept_no, link_desc]
+              required: [def03, dept_no, link_desc]
               properties:
                 def03: {type: string, example: '10224'}
-                equ_status: {type: string, minLength: 1, example: '13'}
                 dept_no: {type: string, minLength: 1, maxLength: 20, example: DO0005}
                 link_desc: {type: string, example: '10224'}
       responses:
