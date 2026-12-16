@@ -661,12 +661,12 @@ paths:
                     properties:
                       id_device: {type: string, minLength: 1, maxLength: 30}
                       status: {type: string, enum: [lack, surplus]}
-                      id_device_receive:
+                      dept_receive:
                         type: string
                         nullable: true
                         minLength: 1
                         maxLength: 30
-                        description: Chỉ nhận mã thiết bị được bàn giao cho dòng surplus.
+                        description: Mã phòng ban nhận thiết bị, chỉ dùng cho dòng surplus.
                       notes: {type: string, nullable: true}
             examples:
               pass:
