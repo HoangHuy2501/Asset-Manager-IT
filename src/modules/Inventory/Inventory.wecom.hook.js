@@ -5,6 +5,7 @@ const stages = {
     4: '🏁 Bộ phận kế toán hoàn thành kiểm kê'
 };
 
+const divider = '────────────────────────';
 const timeZone = 'Asia/Ho_Chi_Minh';
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const calendar = new Intl.DateTimeFormat('en-GB', { timeZone, day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -15,6 +16,8 @@ function formatMessage({
 }) {
     const lines = [
         `**${stages[sheet_sta]}**`,
+        divider,
+        '',
         //`**Số phiếu:** ${inventory_no}`,
         `**Bộ phận:** ${dept_name}`,
         `**Tháng kiểm:** ${String(month).padStart(2, '0')} - ${year}`
@@ -36,7 +39,7 @@ function formatMessage({
     }
 
     const date = new Date(updated_at);
-    lines.push('', `🕒 ${clock.format(date)} ${calendar.format(date)} · GT Asset`);
+    lines.push('', divider, `🕒 ${clock.format(date)} ${calendar.format(date)} · GT Asset`);
     lines.push(`**Người thực hiện:** ${performer_name}`);
     return lines.join('\n');
 }
