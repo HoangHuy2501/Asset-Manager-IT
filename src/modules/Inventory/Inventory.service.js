@@ -101,3 +101,31 @@ exports.CloseInventory = async (userNo, inventoryNumber, body) => {
 function isValidCode(value) {
     return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 30;
 }
+
+async function requireIT(userNo) {
+    if (!await AuthRepository.isIT(userNo)) {
+        throw ApiError.Forbidden('Chỉ bộ phận IT (DO0005) được xem phiếu chờ IT xác nhận');
+    }
+}
+
+exports.GetPendingITInventory = async userNo => {
+    await requireIT(userNo);
+    return InventoryRepository.GetPendingITInventory();
+};
+
+exports.GetPendingITInventoryDetails = async (userNo, inventoryNumber) => {
+    await requireIT(userNo);
+    const inventoryNo = Number(inventoryNumber);
+    if (!/^\d+$/.test(inventoryNumber) || inventoryNo < 1 || inventoryNo > 2147483647) {
+        throw ApiError.BadRequest('inventory_no không hợp lệ');
+    }
+
+    const rows = await InventoryRepository.GetPendingITInventoryDetails(inventoryNo);
+    if (rows.length === 0) throw ApiError.NotFound('Không tìm thấy phiếu chờ IT xác nhận');
+    if (rows[0].id_device === null) return [];
+
+    return rows.map(row => {
+        const { dept_receive, ...device } = row;
+        return device.status === 'surplus' ? { ...device, dept_receive } : device;
+    });
+};
