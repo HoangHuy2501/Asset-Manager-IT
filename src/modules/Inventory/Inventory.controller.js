@@ -32,3 +32,8 @@ exports.GetListInventoryDevice = async (req, res) => {
     const results = await InventoryService.GetListInventoryDevice(req.query.search);
     return res.json(ApiSuccess.getSelect('list inventory device', results));
 };
+
+exports.CloseInventory = async (req, res) => {
+    const result = await InventoryService.CloseInventory(req.user.user_no, req.params.inventory_no, req.body);
+    return res.json(ApiSuccess.updated('Đã chốt phiếu kiểm kê', result));
+};
