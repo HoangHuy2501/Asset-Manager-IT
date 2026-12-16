@@ -53,9 +53,9 @@ exports.CloseInventory = async (userNo, inventoryNumber, body) => {
 
     const devices = new Set();
     const rows = failures.map(row => {
-        const { id_device, id_device_receive = null, status, notes = null } = row ?? {};
-        if (!isDeviceCode(id_device) || !['lack', 'surplus'].includes(status) ||
-            (id_device_receive !== null && (status !== 'surplus' || !isDeviceCode(id_device_receive))) ||
+        const { id_device, dept_receive = null, status, notes = null } = row ?? {};
+        if (!isValidCode(id_device) || !['lack', 'surplus'].includes(status) ||
+            (dept_receive !== null && (status !== 'surplus' || !isValidCode(dept_receive))) ||
             (notes !== null && typeof notes !== 'string')) {
             throw ApiError.BadRequest('Dòng lỗi thiết bị không hợp lệ');
         }
@@ -64,7 +64,7 @@ exports.CloseInventory = async (userNo, inventoryNumber, body) => {
         const key = device.toUpperCase();
         if (devices.has(key)) throw ApiError.BadRequest('Danh sách lỗi có mã thiết bị trùng');
         devices.add(key);
-        return { id_device: device, id_device_receive: id_device_receive?.trim() ?? null, status, notes };
+        return { id_device: device, dept_receive: dept_receive?.trim() ?? null, status, notes };
     });
 
     const employee = await AuthRepository.getEmployee(userNo);
@@ -85,6 +85,6 @@ exports.CloseInventory = async (userNo, inventoryNumber, body) => {
     return { ...summary, wecom_notified: wecomNotified };
 };
 
-function isDeviceCode(value) {
+function isValidCode(value) {
     return typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 30;
 }
