@@ -84,16 +84,18 @@ class InventoryRepository {
             .input('inventory_no', sql.Int, inventoryNo)
             .input('user_no', sql.VarChar(20), userNo)
             .input('dept_no', sql.VarChar(20), deptNo)
-            .input('failures', sql.NVarChar(sql.MAX), JSON.stringify(rows))
+            .input('failures', sql.NVarChar(sql.MAX), rows.length ? JSON.stringify(rows) : null)
             .query(`
                 SET XACT_ABORT ON;
-                DECLARE @closed TABLE ([month] tinyint, [year] smallint, updated_at datetimeoffset(3));
+                DECLARE @month tinyint, @year smallint, @updated_at datetimeoffset(3);
                 BEGIN TRY
                     BEGIN TRANSACTION;
 
                     UPDATE dbo.asm_inventory
-                    SET sheet_sta = 1, updated_at = SYSDATETIMEOFFSET()
-                    OUTPUT inserted.[month], inserted.[year], inserted.updated_at INTO @closed
+                    SET sheet_sta = 1,
+                        @updated_at = updated_at = SYSDATETIMEOFFSET(),
+                        @month = [month],
+                        @year = [year]
                     WHERE inventory_no = @inventory_no
                       AND user_no = @user_no
                       AND dept_no = @dept_no
@@ -110,7 +112,7 @@ class InventoryRepository {
                         THROW 51101, 'Inventory is unavailable to this user', 1;
                     END;
 
-                    IF @failures <> N'[]'
+                    IF @failures IS NOT NULL
                     BEGIN
                         INSERT INTO dbo.asm_inventory_fail (inventory_no, id_device, dept_receive, [status], notes)
                         SELECT @inventory_no, id_device, dept_receive, [status], notes
@@ -123,7 +125,7 @@ class InventoryRepository {
                     END;
 
                     COMMIT TRANSACTION;
-                    SELECT [month], [year], updated_at FROM @closed;
+                    SELECT @month AS [month], @year AS [year], @updated_at AS updated_at;
                 END TRY
                 BEGIN CATCH
                     IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
