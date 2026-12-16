@@ -134,5 +134,36 @@ class InventoryRepository {
             `);
         return result.recordset[0];
     }
+    async GetPendingITInventory() {
+        const pool = await getPool();
+        const result = await pool.request().query(`
+            SELECT i.inventory_no, i.dept_no, d.dept_name, e.emp_name, i.[month], i.[year],
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM dbo.asm_inventory_fail AS f
+                       WHERE f.inventory_no = i.inventory_no
+                   ) THEN 'fail' ELSE 'pass' END AS [status]
+            FROM dbo.asm_inventory AS i
+            LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
+            LEFT JOIN dbo.bas_emp AS e ON e.emp_no = i.user_no
+            WHERE i.sheet_sta = 1
+            ORDER BY i.inventory_no DESC;
+        `);
+        return result.recordset;
+    }
+
+    async GetPendingITInventoryDetails(inventoryNo) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('inventory_no', sql.Int, inventoryNo)
+            .query(`
+                SELECT f.id_device, f.dept_receive, f.[status], f.notes,
+                       f.status_it, f.created_at, f.updated_at
+                FROM dbo.asm_inventory AS i
+                LEFT JOIN dbo.asm_inventory_fail AS f ON f.inventory_no = i.inventory_no
+                WHERE i.inventory_no = @inventory_no AND i.sheet_sta = 1
+                ORDER BY f.id;
+            `);
+        return result.recordset;
+    }
 }
 module.exports = new InventoryRepository();
