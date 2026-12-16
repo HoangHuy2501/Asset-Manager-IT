@@ -71,8 +71,9 @@ exports.CloseInventory = async (userNo, inventoryNumber, body) => {
     const deptNo = employee?.dept_no?.trim();
     if (!deptNo) throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
 
+    let closed;
     try {
-        await InventoryRepository.CloseInventory({ inventoryNo, userNo, deptNo, rows });
+        closed = await InventoryRepository.CloseInventory({ inventoryNo, userNo, deptNo, rows });
     } catch (error) {
         if (error.number === 51101) throw ApiError.Forbidden('Bạn không có quyền chốt phiếu kiểm kê này');
         if (error.number === 51102) throw ApiError.Conflict('Chỉ được chốt phiếu kiểm kê khi sheet_sta = 0');
@@ -81,7 +82,17 @@ exports.CloseInventory = async (userNo, inventoryNumber, body) => {
     }
 
     const summary = { inventory_no: inventoryNo, sheet_sta: 1, result, fail_count: rows.length };
-    const wecomNotified = await notifyInventoryClosed({ ...summary, user_no: userNo, dept_no: deptNo });
+    const { month, year, updated_at } = closed;
+    const wecomNotified = await notifyInventoryClosed({
+        ...summary,
+        month,
+        year,
+        updated_at,
+        dept_name: employee.dept_name?.trim() || deptNo,
+        emp_name: employee.emp_name?.trim() || userNo,
+        lack_count: rows.filter(row => row.status === 'lack').length,
+        surplus_count: rows.filter(row => row.status === 'surplus').length
+    });
     return { ...summary, wecom_notified: wecomNotified };
 };
 
