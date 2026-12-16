@@ -10,7 +10,7 @@ const clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minu
 const calendar = new Intl.DateTimeFormat('en-GB', { timeZone, day: '2-digit', month: '2-digit', year: 'numeric' });
 
 function formatMessage({
-    inventory_no, sheet_sta, dept_name, emp_name, it_emp_name, month, year, updated_at,
+    inventory_no, sheet_sta, dept_name, emp_name, performer_name, it_emp_name, month, year, updated_at,
     lack_count = 0, surplus_count = 0
 }) {
     const lines = [
@@ -37,6 +37,7 @@ function formatMessage({
 
     const date = new Date(updated_at);
     lines.push('', `🕒 ${clock.format(date)} ${calendar.format(date)} · GT Asset`);
+    lines.push(`**Người thực hiện:** ${performer_name}`);
     return lines.join('\n');
 }
 
