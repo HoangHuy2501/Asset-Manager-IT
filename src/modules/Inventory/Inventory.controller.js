@@ -3,7 +3,7 @@ const InventoryRepository = require('./Inventory.repository');
 const AuthRepository = require('../Auth/Auth.repository');
 const ApiError = require('../../utils/ApiError');
 const ApiSuccess = require('../../utils/ApiSuccess');
-
+// lấy danh sách phiếu kiểm kê
 exports.GetListInventory = async (req, res, next) => {
     try {
         const employee = await AuthRepository.getEmployee(req.user.user_no);
@@ -20,7 +20,7 @@ exports.GetListInventory = async (req, res, next) => {
         return next(error);
     }
 };
-
+// tạo phiếu kiểm kê
 exports.CreateInventory = async (req, res) => {
     const inventory = await InventoryService.CreateInventory(req.user.user_no, req.body);
     return res.status(201).json(ApiSuccess.created('Đã tạo phiếu kiểm kê', inventory));
@@ -32,18 +32,18 @@ exports.GetListInventoryDevice = async (req, res) => {
     const results = await InventoryService.GetListInventoryDevice(req.query.search);
     return res.json(ApiSuccess.getSelect('list inventory device', results));
 };
-
+// chốt phiếu kiểm kê sheet_sta=1
 exports.CloseInventory = async (req, res) => {
     const result = await InventoryService.CloseInventory(req.user.user_no, req.params.inventory_no, req.body);
     return res.json(ApiSuccess.updated('Đã chốt phiếu kiểm kê', result));
 };
-
+// lấy danh sách phiếu chờ IT xác nhận
 exports.GetPendingITInventory = async (req, res) => {
     const rows = await InventoryService.GetPendingITInventory(req.user.user_no);
     res.set('Cache-Control', 'no-store');
     return res.json(ApiSuccess.getSelect('Danh sách phiếu chờ IT xác nhận', rows));
 };
-
+// lấy chi tiết phiếu chờ IT xác nhận
 exports.GetPendingITInventoryDetails = async (req, res) => {
     const rows = await InventoryService.GetPendingITInventoryDetails(req.user.user_no, req.params.inventory_no);
     res.set('Cache-Control', 'no-store');
