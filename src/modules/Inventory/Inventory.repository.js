@@ -174,5 +174,66 @@ class InventoryRepository {
         `);
         return result.recordset[0].total;
     }
+    async UpdateITFailureDevice({ id, userNo, def03, equStatus, deptNo, linkDesc }) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('failure_id', sql.Int, id)
+            .input('user_no', sql.VarChar(20), userNo)
+            .input('def03', sql.NVarChar(sql.MAX), def03)
+            .input('equ_status', sql.VarChar(sql.MAX), equStatus)
+            .input('dept_no', sql.VarChar(20), deptNo)
+            .input('link_desc', sql.NVarChar(sql.MAX), linkDesc)
+            .query(`
+                SET XACT_ABORT ON;
+                DECLARE @equ_no varchar(30);
+                DECLARE @now datetimeoffset(3) = SYSDATETIMEOFFSET();
+
+                BEGIN TRY
+                    BEGIN TRANSACTION;
+
+                    UPDATE f
+                    SET @equ_no = f.id_device,
+                        f.status_it = 'pass',
+                        f.it_checked_by = @user_no,
+                        f.it_checked_at = @now,
+                        f.updated_at = @now
+                    FROM dbo.asm_inventory_fail AS f
+                    INNER JOIN dbo.asm_inventory AS i WITH (HOLDLOCK)
+                        ON i.inventory_no = f.inventory_no
+                    WHERE f.id = @failure_id
+                      AND f.status_it = 'not_check'
+                      AND i.sheet_sta = 1;
+
+                    IF @@ROWCOUNT = 0
+                    BEGIN
+                        IF EXISTS (SELECT 1 FROM dbo.asm_inventory_fail WHERE id = @failure_id)
+                            THROW 51112, 'Inventory failure is not pending', 1;
+                        THROW 51111, 'Inventory failure not found', 1;
+                    END;
+
+                    UPDATE dbo.eqm_bas
+                    SET def03 = @def03,
+                        equ_status = @equ_status,
+                        dept_no = @dept_no,
+                        link_desc = @link_desc,
+                        modify_user = @user_no
+                    WHERE equ_no = @equ_no;
+
+                    DECLARE @device_rows int = @@ROWCOUNT;
+                    IF @device_rows = 0
+                        THROW 51113, 'Equipment not found', 1;
+                    IF @device_rows <> 1
+                        THROW 51114, 'Equipment code is not unique', 1;
+
+                    COMMIT TRANSACTION;
+                    SELECT @failure_id AS id, @equ_no AS equ_no, 'pass' AS status_it;
+                END TRY
+                BEGIN CATCH
+                    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+                    THROW;
+                END CATCH;
+            `);
+        return result.recordset[0];
+    }
 }
 module.exports = new InventoryRepository();
