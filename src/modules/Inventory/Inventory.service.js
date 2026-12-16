@@ -83,13 +83,15 @@ exports.CloseInventory = async (userNo, inventoryNumber, body) => {
 
     const summary = { inventory_no: inventoryNo, sheet_sta: 1, result, fail_count: rows.length };
     const { month, year, updated_at } = closed;
+    const employeeName = employee.emp_name?.trim() || userNo;
     const wecomNotified = await notifyInventoryClosed({
         ...summary,
         month,
         year,
         updated_at,
         dept_name: employee.dept_name?.trim() || deptNo,
-        emp_name: employee.emp_name?.trim() || userNo,
+        emp_name: employeeName,
+        performer_name: employeeName,
         lack_count: rows.filter(row => row.status === 'lack').length,
         surplus_count: rows.filter(row => row.status === 'surplus').length
     });
