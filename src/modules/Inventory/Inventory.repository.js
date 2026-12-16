@@ -110,11 +110,11 @@ class InventoryRepository {
 
                     IF @failures <> N'[]'
                     BEGIN
-                        INSERT INTO dbo.asm_inventory_fail (inventory_no, id_device, id_device_receive, [status], notes)
-                        SELECT @inventory_no, id_device, id_device_receive, [status], notes
+                        INSERT INTO dbo.asm_inventory_fail (inventory_no, id_device, dept_receive, [status], notes)
+                        SELECT @inventory_no, id_device, dept_receive, [status], notes
                         FROM OPENJSON(@failures) WITH (
                             id_device nvarchar(30),
-                            id_device_receive nvarchar(30),
+                            dept_receive nvarchar(30),
                             [status] varchar(10),
                             notes nvarchar(max)
                         );
