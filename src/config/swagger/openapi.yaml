@@ -778,8 +778,9 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [id_device, status, notes, status_it, created_at, updated_at]
+                      required: [id, id_device, status, notes, status_it, created_at, updated_at]
                       properties:
+                        id: {type: integer, example: 17}
                         id_device: {type: string, example: E004244}
                         dept_receive:
                           type: string
