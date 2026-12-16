@@ -174,13 +174,12 @@ class InventoryRepository {
         `);
         return result.recordset[0].total;
     }
-    async UpdateITFailureDevice({ id, userNo, def03, equStatus, deptNo, linkDesc }) {
+    async UpdateITFailureDevice({ id, userNo, def03, deptNo, linkDesc }) {
         const pool = await getPool();
         const result = await pool.request()
             .input('failure_id', sql.Int, id)
             .input('user_no', sql.VarChar(20), userNo)
             .input('def03', sql.NVarChar(sql.MAX), def03)
-            .input('equ_status', sql.VarChar(sql.MAX), equStatus)
             .input('dept_no', sql.VarChar(20), deptNo)
             .input('link_desc', sql.NVarChar(sql.MAX), linkDesc)
             .query(`
@@ -213,7 +212,6 @@ class InventoryRepository {
 
                     UPDATE dbo.eqm_bas
                     SET def03 = @def03,
-                        equ_status = @equ_status,
                         dept_no = @dept_no,
                         link_desc = @link_desc,
                         modify_user = @user_no
