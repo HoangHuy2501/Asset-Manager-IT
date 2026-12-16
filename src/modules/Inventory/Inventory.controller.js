@@ -55,3 +55,8 @@ exports.CountPendingITInventory = async (req, res) => {
     res.set('Cache-Control', 'no-store');
     return res.json(ApiSuccess.getSelect('Số phiếu chờ IT xác nhận', { total }));
 };
+
+exports.UpdateITFailureDevice = async (req, res) => {
+    const data = await InventoryService.UpdateITFailureDevice(req.user.user_no, req.params.id, req.body);
+    return res.json(ApiSuccess.updated('Đã cập nhật thiết bị và xác nhận dòng kiểm kê', data));
+};
