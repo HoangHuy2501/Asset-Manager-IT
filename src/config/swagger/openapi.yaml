@@ -708,6 +708,100 @@ paths:
           $ref: '#/components/responses/EmployeeAuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/it/pending:
+    get:
+      operationId: getPendingITInventory
+      tags: [Inventory]
+      summary: Danh sách phiếu chờ IT xác nhận
+      description: |
+        Chỉ IT DO0005 được truy cập. Mỗi phiếu có sheet_sta = 1 trả một dòng.
+        status là fail khi phiếu có dòng lỗi, pass khi không có.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách phiếu chờ IT xác nhận.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Danh sách phiếu chờ IT xác nhận}
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [inventory_no, dept_no, dept_name, emp_name, month, year, status]
+                      properties:
+                        inventory_no: {type: integer, example: 42}
+                        dept_no: {type: string, example: DO0062}
+                        dept_name: {type: string, nullable: true, example: Sản xuất}
+                        emp_name: {type: string, nullable: true, example: Nguyễn Văn An}
+                        month: {type: integer, example: 12}
+                        year: {type: integer, example: 2026}
+                        status: {type: string, enum: [pass, fail]}
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Chỉ bộ phận IT DO0005 được truy cập.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/it/pending/{inventory_no}:
+    get:
+      operationId: getPendingITInventoryDetails
+      tags: [Inventory]
+      summary: Chi tiết thiết bị thiếu hoặc thừa của phiếu chờ IT xác nhận
+      description: Với phiếu pass đang chờ IT xác nhận, data là mảng rỗng.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: inventory_no
+          required: true
+          schema: {type: integer, minimum: 1, maximum: 2147483647, example: 42}
+      responses:
+        '200':
+          description: Chi tiết phiếu chờ IT xác nhận.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Chi tiết phiếu chờ IT xác nhận}
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id_device, status, notes, status_it, created_at, updated_at]
+                      properties:
+                        id_device: {type: string, example: E004244}
+                        dept_receive:
+                          type: string
+                          nullable: true
+                          description: Chỉ xuất hiện trên dòng surplus.
+                        status: {type: string, enum: [lack, surplus]}
+                        notes: {type: string, nullable: true}
+                        status_it: {type: string, enum: [not_check, pass]}
+                        created_at: {type: string, format: date-time}
+                        updated_at: {type: string, format: date-time}
+        '400':
+          description: inventory_no không hợp lệ.
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Chỉ bộ phận IT DO0005 được truy cập.
+        '404':
+          description: Không tìm thấy phiếu đang chờ IT xác nhận.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 components:
   securitySchemes:
     bearerAuth:
