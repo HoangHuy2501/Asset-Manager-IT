@@ -26,7 +26,7 @@ class InventoryRepository {
                 )
                 SELECT
                     a.dept_no, a.sheet_no,b.fee_no,b.def02,b.req_date,b.def05 AS device_no,b.rem,
-                    CONVERT(VARCHAR(10), a.sheet_date, 111) AS sheet_date,
+                    CONVERT(VARCHAR(10), a.sheet_date, 111) AS sheet_date,i.inventory_no,
                     i.sheet_sta AS inventory_sheet_sta,
                     CASE WHEN a.sheet_date >= @CheckDate AND a.sheet_date < @EndDate THEN 'yes' -- đã có ở T8
                         WHEN i.dept_no IS NULL THEN 'not_create' --chưa tạo phiếu
