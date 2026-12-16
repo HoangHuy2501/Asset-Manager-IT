@@ -15,7 +15,7 @@ function formatMessage({
 }) {
     const lines = [
         `**${stages[sheet_sta]}**`,
-        `**Số phiếu:** ${inventory_no}`,
+        //`**Số phiếu:** ${inventory_no}`,
         `**Bộ phận:** ${dept_name}`,
         `**Tháng kiểm:** ${String(month).padStart(2, '0')} - ${year}`
     ];
