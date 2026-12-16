@@ -13,6 +13,8 @@ router.get('/list-device', authenticate, asyncHandler(InventoryController.GetLis
 
 router.post('/create', authenticate, asyncHandler(InventoryController.CreateInventory));
 
+router.post('/:inventory_no/close', authenticate, asyncHandler(InventoryController.CloseInventory));
+
 router.use((error, req, res, next) => {
     if (res.headersSent || !(error instanceof ApiError)) return next(error);
     return res.status(error.status).json({ success: false, message: error.message });
