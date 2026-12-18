@@ -165,3 +165,46 @@ exports.UpdateITFailureDevice = async (userNo, failureId, body) => {
         throw error;
     }
 };
+
+
+// IT hoàn thành kiểm tra, kể cả khi còn thiết bị không sửa.
+exports.CompleteITInventory = async (userNo, inventoryNumber) => {
+    await requireIT(userNo);
+    const inventoryNo = Number(inventoryNumber);
+    if (!/^\d+$/.test(inventoryNumber) || inventoryNo < 1 || inventoryNo > 2147483647) {
+        throw ApiError.BadRequest('inventory_no không hợp lệ');
+    }
+
+    const employee = await AuthRepository.getEmployee(userNo);
+    const employeeName = employee?.emp_name?.trim() || userNo;
+    let completed;
+    try {
+        completed = await InventoryRepository.CompleteITInventory(inventoryNo);
+    } catch (error) {
+        if (error.number === 51121) throw ApiError.NotFound('Không tìm thấy phiếu kiểm kê');
+        if (error.number === 51122) throw ApiError.Conflict('Chỉ được hoàn thành phiếu đang chờ IT (sheet_sta = 1)');
+        throw error;
+    }
+
+    const { inventory, devices } = completed;
+    const summary = {
+        inventory_no: inventoryNo,
+        sheet_sta: 2,
+        pass_count: devices.filter(row => row.status_it === 'pass').length,
+        not_check_count: devices.filter(row => row.status_it === 'not_check').length,
+        devices
+    };
+    const wecomNotified = await notifyInventoryClosed({
+        ...summary,
+        month: inventory.month,
+        year: inventory.year,
+        updated_at: inventory.updated_at,
+        dept_name: inventory.dept_name?.trim() || inventory.dept_no,
+        emp_name: inventory.emp_name?.trim() || inventory.user_no,
+        performer_name: employeeName,
+        it_emp_name: employeeName,
+        lack_count: devices.filter(row => row.status === 'lack').length,
+        surplus_count: devices.filter(row => row.status === 'surplus').length
+    });
+    return { ...summary, wecom_notified: wecomNotified };
+};

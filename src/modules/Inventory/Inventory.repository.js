@@ -238,5 +238,49 @@ class InventoryRepository {
             `);
         return result.recordset[0];
     }
+    // Chốt toàn bộ phiếu ở bước IT, giữ nguyên status_it của từng thiết bị.
+    async CompleteITInventory(inventoryNo) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('inventory_no', sql.Int, inventoryNo)
+            .query(`
+                SET XACT_ABORT ON;
+                DECLARE @updated_at datetimeoffset(3) = SYSDATETIMEOFFSET();
+                BEGIN TRY
+                    BEGIN TRANSACTION;
+
+                    UPDATE dbo.asm_inventory
+                    SET sheet_sta = 2, updated_at = @updated_at
+                    WHERE inventory_no = @inventory_no AND sheet_sta = 1;
+
+                    IF @@ROWCOUNT = 0
+                    BEGIN
+                        IF EXISTS (SELECT 1 FROM dbo.asm_inventory WHERE inventory_no = @inventory_no)
+                            THROW 51122, 'Inventory is not pending IT confirmation', 1;
+                        THROW 51121, 'Inventory not found', 1;
+                    END;
+
+                    SELECT i.inventory_no, i.dept_no, d.dept_name, i.user_no, e.emp_name,
+                           i.[month], i.[year], @updated_at AS updated_at
+                    FROM dbo.asm_inventory AS i
+                    LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
+                    LEFT JOIN dbo.bas_emp AS e ON e.emp_no = i.user_no
+                    WHERE i.inventory_no = @inventory_no;
+
+                    SELECT f.id, f.id_device, RTRIM(f.[status]) AS [status], RTRIM(f.status_it) AS status_it
+                    FROM dbo.asm_inventory_fail AS f
+                    WHERE f.inventory_no = @inventory_no
+                      AND LEFT(f.id_device, 3) IN ('IT0', '915')
+                    ORDER BY f.id;
+
+                    COMMIT TRANSACTION;
+                END TRY
+                BEGIN CATCH
+                    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+                    THROW;
+                END CATCH;
+            `);
+        return { inventory: result.recordsets[0][0], devices: result.recordsets[1] };
+    }
 }
 module.exports = new InventoryRepository();

@@ -1,6 +1,6 @@
 const stages = {
     1: '📋 Bộ phận kiểm kê đã kiểm',
-    2: '📥 Bộ phận IT đã xác nhận',
+    2: '📥 Bộ phận IT đã hoàn thành kiểm tra',
     3: '✅ Bộ phận kiểm kê đã xác nhận',
     4: '🏁 Bộ phận kế toán hoàn thành kiểm kê'
 };
@@ -12,7 +12,7 @@ const calendar = new Intl.DateTimeFormat('en-GB', { timeZone, day: '2-digit', mo
 
 function formatMessage({
     inventory_no, sheet_sta, dept_name, emp_name, performer_name, it_emp_name, month, year, updated_at,
-    lack_count = 0, surplus_count = 0
+    lack_count = 0, surplus_count = 0, pass_count = 0, not_check_count = 0
 }) {
     const lines = [
         `**${stages[sheet_sta]}**`,
@@ -27,6 +27,10 @@ function formatMessage({
     }
     if (sheet_sta === 2 && it_emp_name) {
         lines.push(`**Người xử lý IT:** ${it_emp_name}`);
+    }
+
+    if (sheet_sta === 2) {
+        lines.push(`**Hoàn thành:** 🟢 ${pass_count} · **Không sửa:** 🔴 ${not_check_count}`);
     }
 
     const nextSteps = {
@@ -44,20 +48,52 @@ function formatMessage({
     return lines.join('\n');
 }
 
+// Tách danh sách dài thành nhiều tin nhắn, không bỏ sót mã thiết bị.
+function formatMessages(inventory) {
+    const base = formatMessage(inventory);
+    if (inventory.sheet_sta !== 2) return [base];
+
+    const header = '**Danh sách thiết bị IT kiểm tra**';
+    const continuation = `**Kết quả IT - Phiếu ${inventory.inventory_no}**\n**Bộ phận:** ${inventory.dept_name}\n${header}`;
+    const lines = (inventory.devices || []).map(device => {
+        const code = String(device.id_device ?? '').replace(/[\r\n]+/g, ' ');
+        const label = device.status_it === 'pass'
+            ? '🟢 Hoàn thành'
+            : device.status_it === 'not_check' ? '🔴 Không sửa' : '⚪ Trạng thái khác';
+        return `- ${code} — ${label}`;
+    });
+    if (!lines.length) lines.push('Không có thiết bị cần IT xử lý.');
+
+    const messages = [];
+    let current = `${base}\n\n${header}`;
+    for (const line of lines) {
+        if (Buffer.byteLength(`${current}\n${line}`, 'utf8') > 3800) {
+            messages.push(current);
+            current = continuation;
+        }
+        current += `\n${line}`;
+    }
+    messages.push(current);
+    return messages;
+}
+
 module.exports = async inventory => {
     const webhookUrl = process.env.WECOM_WEBHOOK_URL?.trim();
     if (!webhookUrl) return false;
 
     try {
-        const content = formatMessage(inventory);
-        const response = await fetch(webhookUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ msgtype: 'markdown', markdown: { content } }),
-            signal: AbortSignal.timeout(3000),
-            redirect: 'error'
-        });
-        if (response.ok && (await response.json()).errcode === 0) return true;
+        let allSent = true;
+        for (const content of formatMessages(inventory)) {
+            const response = await fetch(webhookUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ msgtype: 'markdown', markdown: { content } }),
+                signal: AbortSignal.timeout(3000),
+                redirect: 'error'
+            });
+            if (!response.ok || (await response.json()).errcode !== 0) allSent = false;
+        }
+        if (allSent) return true;
     } catch {
         // The inventory has already been saved.
     }
