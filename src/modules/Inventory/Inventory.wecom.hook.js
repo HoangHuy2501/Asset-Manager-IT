@@ -11,7 +11,7 @@ const clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minu
 const calendar = new Intl.DateTimeFormat('en-GB', { timeZone, day: '2-digit', month: '2-digit', year: 'numeric' });
 
 function formatMessage({
-    inventory_no, sheet_sta, dept_name, emp_name, performer_name, it_emp_name, month, year, updated_at,
+    inventory_no, sheet_sta, dept_name, emp_name, it_emp_name, month, year,
     lack_count = 0, surplus_count = 0, pass_count = 0, not_check_count = 0
 }) {
     const lines = [
@@ -42,16 +42,19 @@ function formatMessage({
         lines.push(`**Bước tiếp theo:** ${nextSteps[sheet_sta]}`);
     }
 
-    const date = new Date(updated_at);
-    lines.push('', divider, `🕒 ${clock.format(date)} ${calendar.format(date)} · GT Asset`);
-    lines.push(`**Người thực hiện:** ${performer_name}`);
     return lines.join('\n');
+}
+
+function formatFooter({ updated_at, performer_name }) {
+    const date = new Date(updated_at);
+    return `\n\n${divider}\n🕒 ${clock.format(date)} ${calendar.format(date)} · GT Asset\n**Người thực hiện:** ${performer_name}`;
 }
 
 // Tách danh sách dài thành nhiều tin nhắn, không bỏ sót mã thiết bị.
 function formatMessages(inventory) {
     const base = formatMessage(inventory);
-    if (inventory.sheet_sta !== 2) return [base];
+    const footer = formatFooter(inventory);
+    if (inventory.sheet_sta !== 2) return [base + footer];
 
     const header = '**Danh sách thiết bị IT kiểm tra**';
     const continuation = `**Kết quả IT - Phiếu ${inventory.inventory_no}**\n**Bộ phận:** ${inventory.dept_name}\n${header}`;
@@ -67,13 +70,13 @@ function formatMessages(inventory) {
     const messages = [];
     let current = `${base}\n\n${header}`;
     for (const line of lines) {
-        if (Buffer.byteLength(`${current}\n${line}`, 'utf8') > 3800) {
+        if (Buffer.byteLength(`${current}\n${line}${footer}`, 'utf8') > 3800) {
             messages.push(current);
             current = continuation;
         }
         current += `\n${line}`;
     }
-    messages.push(current);
+    messages.push(current + footer);
     return messages;
 }
 
