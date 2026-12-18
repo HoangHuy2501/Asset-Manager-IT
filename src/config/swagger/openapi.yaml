@@ -909,7 +909,7 @@ paths:
       description: |
         Chỉ IT DO0005 được truy cập. Chuyển sheet_sta từ 1 sang 2.
         Giữ nguyên status_it của từng thiết bị, kể cả not_check.
-        Gửi thông báo WeCom kèm danh sách thiết bị IT (mã IT0 hoặc 915),
+        Gửi thông báo WeCom kèm tất cả dòng thiết bị thiếu hoặc thừa của phiếu,
         với pass là Hoàn thành và not_check là Không sửa.
         Nếu gửi WeCom thất bại, phiếu vẫn được chốt và wecom_notified là false.
       security:
