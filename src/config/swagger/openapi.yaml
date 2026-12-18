@@ -864,6 +864,11 @@ paths:
                 def03: {type: string, example: '10224'}
                 dept_no: {type: string, minLength: 1, maxLength: 20, example: DO0005}
                 link_desc: {type: string, example: '10224'}
+                it_note:
+                  type: string
+                  nullable: true
+                  description: Ghi chú của IT. Bỏ qua hoặc gửi null để giữ giá trị đang lưu.
+                  example: Đã đối chiếu và cập nhật bộ phận
       responses:
         '200':
           description: Thiết bị đã cập nhật và dòng kiểm kê đã xác nhận.
