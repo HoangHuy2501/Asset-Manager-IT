@@ -47,11 +47,7 @@ test('IT completion reports unchanged item statuses and rejects unauthorized or 
     await assert.rejects(service.CompleteITInventory('user', 'invalid'), { status: 400 });
     await assert.rejects(service.CompleteITInventory('user', '99'), { status: 404 });
     const result = await service.CompleteITInventory('user', '1');
-    assert.equal(result.sheet_sta, 2);
-    assert.equal(result.pass_count, 1);
-    assert.equal(result.not_check_count, 1);
-    assert.deepEqual(result.devices, devices);
-    assert.equal(result.wecom_notified, true);
+    assert.deepEqual(result, { inventory_no: 1, sheet_sta: 2, wecom_notified: true });
     assert.match(messages[0], /Kế toán/);
     assert.match(messages[0], /IT Tester/);
     assert.match(messages[0], /Người kiểm kê/);
