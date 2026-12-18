@@ -60,3 +60,10 @@ exports.UpdateITFailureDevice = async (req, res) => {
     const data = await InventoryService.UpdateITFailureDevice(req.user.user_no, req.params.id, req.body);
     return res.json(ApiSuccess.updated('Đã cập nhật thiết bị và xác nhận dòng kiểm kê', data));
 };
+
+
+// IT hoàn thành kiểm tra bộ phận (sheet_sta = 2)
+exports.CompleteITInventory = async (req, res) => {
+    const result = await InventoryService.CompleteITInventory(req.user.user_no, req.params.inventory_no);
+    return res.json(ApiSuccess.updated('IT đã hoàn thành kiểm tra phiếu kiểm kê', result));
+};
