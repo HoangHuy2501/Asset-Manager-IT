@@ -174,7 +174,7 @@ class InventoryRepository {
         `);
         return result.recordset[0].total;
     }
-    async UpdateITFailureDevice({ id, userNo, def03, deptNo, linkDesc }) {
+    async UpdateITFailureDevice({ id, userNo, def03, deptNo, linkDesc, itNote }) {
         const pool = await getPool();
         const result = await pool.request()
             .input('failure_id', sql.Int, id)
@@ -182,6 +182,7 @@ class InventoryRepository {
             .input('def03', sql.NVarChar(sql.MAX), def03)
             .input('dept_no', sql.VarChar(20), deptNo)
             .input('link_desc', sql.NVarChar(sql.MAX), linkDesc)
+            .input('it_note', sql.NVarChar(sql.MAX), itNote)
             .query(`
                 SET XACT_ABORT ON;
                 DECLARE @equ_no varchar(30);
@@ -195,6 +196,7 @@ class InventoryRepository {
                         f.status_it = 'pass',
                         f.it_checked_by = @user_no,
                         f.it_checked_at = @now,
+                        f.it_notes = COALESCE(@it_note, f.it_notes),
                         f.updated_at = @now
                     FROM dbo.asm_inventory_fail AS f
                     INNER JOIN dbo.asm_inventory AS i WITH (HOLDLOCK)
