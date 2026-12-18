@@ -934,18 +934,7 @@ paths:
                     properties:
                       inventory_no: {type: integer, example: 12}
                       sheet_sta: {type: integer, enum: [2]}
-                      pass_count: {type: integer, example: 1}
-                      not_check_count: {type: integer, example: 1}
                       wecom_notified: {type: boolean}
-                      devices:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            id: {type: integer}
-                            id_device: {type: string, example: IT0001}
-                            status: {type: string, enum: [lack, surplus]}
-                            status_it: {type: string, example: pass}
         '400':
           description: inventory_no không hợp lệ.
         '401':
