@@ -206,5 +206,5 @@ exports.CompleteITInventory = async (userNo, inventoryNumber) => {
         lack_count: devices.filter(row => row.status === 'lack').length,
         surplus_count: devices.filter(row => row.status === 'surplus').length
     });
-    return { ...summary, wecom_notified: wecomNotified };
+    return { inventory_no: inventoryNo, sheet_sta: 2, wecom_notified: wecomNotified };
 };
