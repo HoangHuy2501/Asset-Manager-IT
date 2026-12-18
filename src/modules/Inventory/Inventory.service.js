@@ -142,16 +142,20 @@ exports.UpdateITFailureDevice = async (userNo, failureId, body) => {
         throw ApiError.BadRequest('ID dòng kiểm kê không hợp lệ');
     }
 
-    const { def03, dept_no, link_desc } = body ?? {};
+    const { def03, dept_no, link_desc, it_note = null } = body ?? {};
     if (typeof def03 !== 'string' ||
         typeof dept_no !== 'string' || !dept_no.trim() || dept_no.trim().length > 20 ||
         typeof link_desc !== 'string') {
         throw ApiError.BadRequest('Cần gửi def03, dept_no và link_desc dưới dạng chuỗi hợp lệ');
     }
 
+    if (it_note !== null && typeof it_note !== 'string') {
+        throw ApiError.BadRequest('it_note phải là chuỗi hoặc null');
+    }
+
     try {
         return await InventoryRepository.UpdateITFailureDevice({
-            id, userNo, def03, deptNo: dept_no.trim(), linkDesc: link_desc
+            id, userNo, def03, deptNo: dept_no.trim(), linkDesc: link_desc, itNote: it_note
         });
     } catch (error) {
         if (error.number === 51111) throw ApiError.NotFound('Không tìm thấy dòng kiểm kê');
