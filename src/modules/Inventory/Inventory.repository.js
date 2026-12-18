@@ -140,7 +140,7 @@ class InventoryRepository {
             SELECT i.inventory_no, i.dept_no, d.dept_name, e.emp_name, i.[month], i.[year],
                    CASE WHEN EXISTS (
                        SELECT 1 FROM dbo.asm_inventory_fail AS f
-                       WHERE f.inventory_no = i.inventory_no
+                       WHERE f.inventory_no = i.inventory_no and left(f.id_device, 3) in ('IT0','915')
                    ) THEN 'fail' ELSE 'pass' END AS [status]
             FROM dbo.asm_inventory AS i
             LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
@@ -158,9 +158,8 @@ class InventoryRepository {
             .query(`
                 SELECT f.id, f.id_device, f.dept_receive, f.[status], f.notes,
                        f.status_it, f.created_at, f.updated_at
-                FROM dbo.asm_inventory AS i
-                LEFT JOIN dbo.asm_inventory_fail AS f ON f.inventory_no = i.inventory_no
-                WHERE i.inventory_no = @inventory_no AND i.sheet_sta = 1
+                FROM dbo.asm_inventory_fail AS f
+                WHERE f.inventory_no = @inventory_no AND left(f.id_device, 3) in ('IT0','915')
                 ORDER BY f.id;
             `);
         return result.recordset;
@@ -169,8 +168,11 @@ class InventoryRepository {
         const pool = await getPool();
         const result = await pool.request().query(`
             SELECT COUNT(*) AS total
-            FROM dbo.asm_inventory
-            WHERE sheet_sta = 1;
+            FROM dbo.asm_inventory a
+            WHERE a.sheet_sta = 1 and exists (
+                SELECT 1 FROM dbo.asm_inventory_fail AS f
+                WHERE f.inventory_no = a.inventory_no AND left(f.id_device, 3) in ('IT0','915')
+            )
         `);
         return result.recordset[0].total;
     }
