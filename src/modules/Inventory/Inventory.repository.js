@@ -218,7 +218,8 @@ class InventoryRepository {
                     SET def03 = @def03,
                         dept_no = @dept_no,
                         link_desc = @link_desc,
-                        modify_user = @user_no
+                        modify_user = @user_no,
+                        modify_date = @now
                     WHERE equ_no = @equ_no;
 
                     DECLARE @device_rows int = @@ROWCOUNT;
