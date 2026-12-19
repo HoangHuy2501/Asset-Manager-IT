@@ -83,7 +83,7 @@ exports.GetPendingDepartmentInventory = async (req, res) => {
 
 // Trả danh sách phiếu bộ phận đã xác nhận và tổng số phiếu.
 exports.GetDepartmentConfirmedInventory = async (req, res) => {
-    const data = await InventoryService.GetDepartmentConfirmedInventory(req.user.user_no, req.query.dept_no);
+    const data = await InventoryService.GetDepartmentConfirmedInventory();
     res.set('Cache-Control', 'no-store');
     return res.json(ApiSuccess.getSelect('Danh sách phiếu bộ phận đã xác nhận', data));
 };
