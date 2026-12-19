@@ -255,3 +255,22 @@ exports.GetPendingDepartmentInventory = async (userNo, inventoryNumber, requeste
     }
     return InventoryRepository.GetPendingDepartmentInventory(inventoryNo, requestedDept.trim());
 };
+
+// Xác định phòng ban được xem và đếm số phiếu bộ phận đã xác nhận.
+exports.GetDepartmentConfirmedInventory = async (userNo, requestedDept) => {
+    const employee = await AuthRepository.getEmployee(userNo);
+    const deptNo = employee?.dept_no?.trim();
+    if (!deptNo) throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
+
+    let filterDept = deptNo;
+    if (deptNo.toUpperCase() === 'DO0005') {
+        if (requestedDept !== undefined &&
+            (typeof requestedDept !== 'string' || !requestedDept.trim() || requestedDept.trim().length > 20)) {
+            throw ApiError.BadRequest('dept_no không hợp lệ');
+        }
+        filterDept = requestedDept?.trim() ?? null;
+    }
+
+    const items = await InventoryRepository.GetDepartmentConfirmedInventory(filterDept);
+    return { total: items.length, items };
+};
