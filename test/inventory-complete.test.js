@@ -51,8 +51,8 @@ test('IT completion reports unchanged item statuses and rejects unauthorized or 
     assert.match(messages[0], /Kế toán/);
     assert.match(messages[0], /IT Tester/);
     assert.match(messages[0], /Người kiểm kê/);
-    assert.match(messages[0], /IT0001 — 🟢 Hoàn thành/);
-    assert.match(messages[0], /9150002 — 🔴 Không sửa/);
+    assert.ok(messages[0].includes('IT0001 — <font color="info">•</font> Hoàn thành'));
+    assert.ok(messages[0].includes('9150002 — <font color="warning">•</font> Không sửa'));
     await assert.rejects(service.CompleteITInventory('user', '1'), { status: 409 });
     assert.equal(messages.length, 1);
 
