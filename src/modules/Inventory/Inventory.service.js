@@ -226,3 +226,19 @@ exports.ConfirmInventory = async (userNo, inventoryNumber) => {
     if (!updated) throw ApiError.Conflict('Phiếu không còn chờ bộ phận xác nhận (sheet_sta = 2)');
     return { inventory_no: inventoryNo, sheet_sta: 3 };
 };
+
+exports.GetPendingDepartmentInventory = async (userNo, requestedDept) => {
+    const employee = await AuthRepository.getEmployee(userNo);
+    const deptNo = employee?.dept_no?.trim();
+    if (!deptNo) throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
+
+    if (deptNo.toUpperCase() !== 'DO0005') {
+        return InventoryRepository.GetPendingDepartmentInventory(deptNo);
+    }
+
+    if (requestedDept !== undefined &&
+        (typeof requestedDept !== 'string' || !requestedDept.trim() || requestedDept.trim().length > 20)) {
+        throw ApiError.BadRequest('dept_no không hợp lệ');
+    }
+    return InventoryRepository.GetPendingDepartmentInventory(requestedDept?.trim() ?? null);
+};
