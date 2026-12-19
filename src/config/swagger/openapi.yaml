@@ -1015,19 +1015,12 @@ paths:
       summary: Danh sách và tổng số phiếu bộ phận đã xác nhận
       description: |
         Trả các phiếu đang ở sheet_sta = 3, chờ kế toán hoàn thành.
-        Người dùng ngoài IT xem phòng ban hiện tại. IT DO0005 có thể lọc
-        theo dept_no hoặc xem tất cả phòng ban khi bỏ qua tham số.
         Tổng số phiếu được tính theo dữ liệu trả về trong items.
       security:
         - bearerAuth: []
-      parameters:
-        - in: query
-          name: dept_no
-          description: Mã phòng ban để lọc, dành cho IT.
-          schema: {type: string, minLength: 1, maxLength: 20, example: DO0062}
       responses:
         '200':
-          description: Danh sách và tổng số phiếu trong phạm vi được phép xem.
+          description: Danh sách và tổng số phiếu ở bước 3.
           content:
             application/json:
               schema:
@@ -1060,12 +1053,8 @@ paths:
                             notes: {type: string, nullable: true}
                             created_at: {type: string, format: date-time}
                             updated_at: {type: string, format: date-time}
-        '400':
-          description: dept_no không hợp lệ.
         '401':
           $ref: '#/components/responses/EmployeeUnauthorized'
-        '403':
-          description: Tài khoản chưa có phòng ban.
         '503':
           $ref: '#/components/responses/EmployeeAuthUnavailable'
         '500':
