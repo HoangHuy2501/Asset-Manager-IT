@@ -466,6 +466,7 @@ paths:
       tags: [Inventory]
       summary: Lấy danh sách thiết bị và trạng thái kiểm kê theo phòng ban
       description: |
+        Chỉ lấy chi tiết T8 có mã thiết bị fee_no bắt đầu bằng 915 hoặc IT0.
         Lấy phiếu T8 mới nhất trước ngày đầu của tháng kế tiếp, ưu tiên `id`
         lớn hơn khi trùng ngày phiếu. Có thể trả về chi tiết từ phiếu của kỳ
         trước nếu tháng được chọn chưa có phiếu T8. Trạng thái kiểm kê được
@@ -588,7 +589,7 @@ paths:
       tags: [Inventory]
       summary: Tra cứu danh mục thiết bị phục vụ kiểm kê
       description: |
-        Trả tối đa 100 dòng từ danh mục eqm_bas, sắp xếp theo mã và tên thiết bị.
+        Trả tối đa 100 dòng từ eqm_bas có mã bắt đầu bằng 915 hoặc IT0, sắp xếp theo mã và tên.
         Nếu có từ khóa, lọc theo mã hoặc tên thiết bị trước khi áp dụng giới hạn.
         Từ khóa rỗng hoặc chỉ có khoảng trắng được xử lý như khi bỏ qua search.
       security:
@@ -715,7 +716,7 @@ paths:
       summary: Danh sách phiếu chờ IT xác nhận
       description: |
         Chỉ IT DO0005 được truy cập. Mỗi phiếu có sheet_sta = 1 trả một dòng.
-        status là fail khi phiếu có dòng lỗi, pass khi không có.
+        status là fail khi có dòng lỗi mang mã thiết bị bắt đầu bằng 915 hoặc IT0, ngược lại là pass.
       security:
         - bearerAuth: []
       responses:
@@ -787,7 +788,7 @@ paths:
       operationId: getPendingITInventoryDetails
       tags: [Inventory]
       summary: Chi tiết thiết bị thiếu hoặc thừa của phiếu chờ IT xác nhận
-      description: Với phiếu pass đang chờ IT xác nhận, data là mảng rỗng.
+      description: Chỉ trả mã thiết bị bắt đầu bằng 915 hoặc IT0. Phiếu đang chờ không có dòng phù hợp trả mảng rỗng.
       security:
         - bearerAuth: []
       parameters:
@@ -909,7 +910,7 @@ paths:
       description: |
         Chỉ IT DO0005 được truy cập. Chuyển sheet_sta từ 1 sang 2.
         Giữ nguyên status_it của từng thiết bị, kể cả not_check.
-        Gửi thông báo WeCom kèm tất cả dòng thiết bị thiếu hoặc thừa của phiếu,
+        Gửi thông báo WeCom kèm các dòng thiếu hoặc thừa có mã bắt đầu bằng 915 hoặc IT0,
         với pass là Hoàn thành và not_check là Không sửa.
         Nếu gửi WeCom thất bại, phiếu vẫn được chốt và wecom_notified là false.
       security:
@@ -955,7 +956,7 @@ paths:
       tags: [Inventory]
       summary: Danh sách thiết bị thiếu hoặc thừa chờ bộ phận xác nhận
       description: |
-        Trả toàn bộ dòng thiếu hoặc thừa của phiếu có sheet_sta = 2.
+        Trả dòng thiếu hoặc thừa có mã bắt đầu bằng 915 hoặc IT0 của phiếu có sheet_sta = 2.
         Tài khoản ngoài IT dùng phòng ban hiện tại. IT có thể gửi dept_no
         để xem phòng ban khác. Nếu IT bỏ qua dept_no, dùng phòng ban của IT.
       security:
@@ -1016,6 +1017,7 @@ paths:
       description: |
         Trả các phiếu đang ở sheet_sta = 3, chờ kế toán hoàn thành.
         Tổng số phiếu được tính theo dữ liệu trả về trong items.
+        total_device_recount là tổng số thiết bị hiện có trong eqm_bas của phòng ban trên phiếu, chỉ đếm mã bắt đầu bằng 915 hoặc IT0.
       security:
         - bearerAuth: []
       responses:
@@ -1038,7 +1040,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [inventory_no, dept_name, user_no, emp_name, month, year, total_device, notes, updated_at]
+                          required: [inventory_no, dept_name, user_no, emp_name, month, year, total_device, total_device_recount, notes, updated_at]
                           properties:
                             inventory_no: {type: integer}
                             dept_name: {type: string, nullable: true}
@@ -1047,6 +1049,7 @@ paths:
                             month: {type: integer}
                             year: {type: integer}
                             total_device: {type: integer, nullable: true}
+                            total_device_recount: {type: integer, minimum: 0, example: 25}
                             notes: {type: string, nullable: true}
                             updated_at: {type: string, format: date-time}
         '401':
