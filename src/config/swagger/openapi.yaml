@@ -949,6 +949,65 @@ paths:
           $ref: '#/components/responses/EmployeeAuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/dept/pending:
+    get:
+      operationId: getPendingDepartmentInventory
+      tags: [Inventory]
+      summary: Danh sách thiết bị thiếu hoặc thừa chờ bộ phận xác nhận
+      description: |
+        Trả toàn bộ dòng thiếu hoặc thừa của phiếu có sheet_sta = 2.
+        Tài khoản ngoài IT dùng phòng ban hiện tại. IT có thể gửi dept_no
+        để xem phòng ban khác. Nếu IT bỏ qua dept_no, dùng phòng ban của IT.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: inventory_no
+          required: true
+          schema: {type: integer, minimum: 1, maximum: 2147483647, example: 42}
+        - in: query
+          name: dept_no
+          description: Mã phòng ban của phiếu. Chỉ dùng tham số này cho tài khoản IT.
+          schema: {type: string, minLength: 1, maxLength: 20, example: DO0062}
+      responses:
+        '200':
+          description: Danh sách thiết bị thiếu hoặc thừa. Trả mảng rỗng nếu không có dòng phù hợp.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Danh sách thiết bị thiếu hoặc thừa chờ bộ phận xác nhận}
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, inventory_no, id_device, dept_receive, status, status_it, it_checked_by, it_checked_at, notes, it_notes, created_at, updated_at]
+                      properties:
+                        id: {type: integer, example: 17}
+                        inventory_no: {type: integer, example: 42}
+                        id_device: {type: string, example: '91503866'}
+                        dept_receive: {type: string, nullable: true}
+                        status: {type: string, enum: [lack, surplus]}
+                        status_it: {type: string, enum: [not_check, pass]}
+                        it_checked_by: {type: string, nullable: true}
+                        it_checked_at: {type: string, format: date-time, nullable: true}
+                        notes: {type: string, nullable: true}
+                        it_notes: {type: string, nullable: true}
+                        created_at: {type: string, format: date-time}
+                        updated_at: {type: string, format: date-time}
+        '400':
+          description: inventory_no hoặc dept_no không hợp lệ.
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Tài khoản chưa có phòng ban.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/Inventory/dept/confirm/{inventory_no}:
     put:
       operationId: confirmDepartmentInventory

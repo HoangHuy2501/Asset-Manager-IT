@@ -316,5 +316,24 @@ class InventoryRepository {
             `);
         return result.recordset[0].updated === 1;
     }
+    // Lấy toàn bộ dòng thiếu hoặc thừa của phiếu ở bước 2 thuộc phòng ban được phép xem.
+    async GetPendingDepartmentInventory(inventoryNo, deptNo) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('inventory_no', sql.Int, inventoryNo)
+            .input('dept_no', sql.VarChar(20), deptNo)
+            .query(`
+                SELECT f.id, f.inventory_no, f.id_device, f.dept_receive, f.[status],
+                       f.status_it, f.it_checked_by, f.it_checked_at, f.notes,
+                       f.it_notes, f.created_at, f.updated_at
+                FROM dbo.asm_inventory_fail AS f
+                INNER JOIN dbo.asm_inventory AS i ON i.inventory_no = f.inventory_no
+                WHERE i.sheet_sta = 2
+                  AND i.inventory_no = @inventory_no
+                  AND i.dept_no = @dept_no
+                ORDER BY f.id;
+            `);
+        return result.recordset;
+    }
 }
 module.exports = new InventoryRepository();
