@@ -227,6 +227,7 @@ exports.ConfirmInventory = async (userNo, inventoryNumber) => {
     return { inventory_no: inventoryNo, sheet_sta: 3 };
 };
 
+// Giới hạn danh sách theo phòng ban của người dùng. IT có thể lọc theo phòng ban khác.
 exports.GetPendingDepartmentInventory = async (userNo, requestedDept) => {
     const employee = await AuthRepository.getEmployee(userNo);
     const deptNo = employee?.dept_no?.trim();
