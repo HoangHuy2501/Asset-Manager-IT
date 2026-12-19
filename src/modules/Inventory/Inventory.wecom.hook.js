@@ -5,6 +5,8 @@ const stages = {
     4: '🏁 Bộ phận kế toán hoàn thành kiểm kê'
 };
 
+const passDot = '<font color="info">•</font>';
+const notCheckDot = '<font color="warning">•</font>';
 const divider = '────────────────────────';
 const timeZone = 'Asia/Ho_Chi_Minh';
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -30,7 +32,7 @@ function formatMessage({
     }
 
     if (sheet_sta === 2) {
-        lines.push(`**Hoàn thành:** 🟢 ${pass_count} · **Không sửa:** 🔴 ${not_check_count}`);
+        lines.push(`**Hoàn thành:** ${passDot} ${pass_count} · **Không sửa:** ${notCheckDot} ${not_check_count}`);
     }
 
     const nextSteps = {
@@ -61,8 +63,8 @@ function formatMessages(inventory) {
     const lines = (inventory.devices || []).map(device => {
         const code = String(device.id_device ?? '').replace(/[\r\n]+/g, ' ');
         const label = device.status_it === 'pass'
-            ? '🟢 Hoàn thành'
-            : device.status_it === 'not_check' ? '🔴 Không sửa' : '⚪ Trạng thái khác';
+            ? `${passDot} Hoàn thành`
+            : device.status_it === 'not_check' ? `${notCheckDot} Không sửa` : '• Trạng thái khác';
         return `- ${code} — ${label}`;
     });
     if (!lines.length) lines.push('Không có thiết bị cần IT xử lý.');
