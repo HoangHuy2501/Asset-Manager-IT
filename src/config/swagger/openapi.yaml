@@ -1016,7 +1016,7 @@ paths:
       description: |
         Trả các phiếu đang ở sheet_sta = 3, chờ kế toán hoàn thành.
         Tổng số phiếu được tính theo dữ liệu trả về trong items.
-        total_device_recount là số dòng thiết bị trên phiếu T8 gần nhất tính đến hết kỳ của từng phiếu kiểm kê.
+        total_device_recount là tổng số dòng thiết bị T8 của phòng ban trong đúng tháng và năm của phiếu kiểm kê.
       security:
         - bearerAuth: []
       responses:
