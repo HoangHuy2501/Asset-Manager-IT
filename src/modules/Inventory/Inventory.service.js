@@ -227,19 +227,24 @@ exports.ConfirmInventory = async (userNo, inventoryNumber) => {
     return { inventory_no: inventoryNo, sheet_sta: 3 };
 };
 
-// Giới hạn danh sách theo phòng ban của người dùng. IT có thể lọc theo phòng ban khác.
-exports.GetPendingDepartmentInventory = async (userNo, requestedDept) => {
+// Kiểm tra mã phiếu và xác định phòng ban được xem danh sách thiết bị thiếu hoặc thừa.
+exports.GetPendingDepartmentInventory = async (userNo, inventoryNumber, requestedDept) => {
+    const inventoryNo = Number(inventoryNumber);
+    if (typeof inventoryNumber !== 'string' || !/^\d+$/.test(inventoryNumber) ||
+        inventoryNo < 1 || inventoryNo > 2147483647) {
+        throw ApiError.BadRequest('inventory_no không hợp lệ');
+    }
+
     const employee = await AuthRepository.getEmployee(userNo);
     const deptNo = employee?.dept_no?.trim();
     if (!deptNo) throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
 
-    if (deptNo.toUpperCase() !== 'DO0005') {
-        return InventoryRepository.GetPendingDepartmentInventory(deptNo);
+    if (deptNo.toUpperCase() !== 'DO0005' || requestedDept === undefined) {
+        return InventoryRepository.GetPendingDepartmentInventory(inventoryNo, deptNo);
     }
 
-    if (requestedDept !== undefined &&
-        (typeof requestedDept !== 'string' || !requestedDept.trim() || requestedDept.trim().length > 20)) {
+    if (typeof requestedDept !== 'string' || !requestedDept.trim() || requestedDept.trim().length > 20) {
         throw ApiError.BadRequest('dept_no không hợp lệ');
     }
-    return InventoryRepository.GetPendingDepartmentInventory(requestedDept?.trim() ?? null);
+    return InventoryRepository.GetPendingDepartmentInventory(inventoryNo, requestedDept.trim());
 };
