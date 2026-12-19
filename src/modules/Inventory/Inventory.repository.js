@@ -316,20 +316,22 @@ class InventoryRepository {
             `);
         return result.recordset[0].updated === 1;
     }
-    // Lấy các phiếu ở bước 2 theo phòng ban, sắp xếp theo lần cập nhật gần nhất.
-    async GetPendingDepartmentInventory(deptNo) {
+    // Lấy toàn bộ dòng thiếu hoặc thừa của phiếu ở bước 2 thuộc phòng ban được phép xem.
+    async GetPendingDepartmentInventory(inventoryNo, deptNo) {
         const pool = await getPool();
         const result = await pool.request()
+            .input('inventory_no', sql.Int, inventoryNo)
             .input('dept_no', sql.VarChar(20), deptNo)
             .query(`
-                SELECT i.inventory_no, i.dept_no, d.dept_name, i.user_no, e.emp_name,
-                       i.[month], i.[year], i.sheet_sta, i.updated_at
-                FROM dbo.asm_inventory AS i
-                LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
-                LEFT JOIN dbo.bas_emp AS e ON e.emp_no = i.user_no
+                SELECT f.id, f.inventory_no, f.id_device, f.dept_receive, f.[status],
+                       f.status_it, f.it_checked_by, f.it_checked_at, f.notes,
+                       f.it_notes, f.created_at, f.updated_at
+                FROM dbo.asm_inventory_fail AS f
+                INNER JOIN dbo.asm_inventory AS i ON i.inventory_no = f.inventory_no
                 WHERE i.sheet_sta = 2
-                  AND (@dept_no IS NULL OR i.dept_no = @dept_no)
-                ORDER BY i.updated_at DESC, i.inventory_no DESC;
+                  AND i.inventory_no = @inventory_no
+                  AND i.dept_no = @dept_no
+                ORDER BY f.id;
             `);
         return result.recordset;
     }
