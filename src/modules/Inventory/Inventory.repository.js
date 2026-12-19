@@ -365,9 +365,9 @@ class InventoryRepository {
     async GetDepartmentConfirmedInventory() {
         const pool = await getPool();
         const result = await pool.request().query(`
-                SELECT i.inventory_no, i.dept_no, d.dept_name, i.user_no, e.emp_name,
-                       i.[month], i.[year], i.sheet_sta, i.[status], i.total_device,
-                       i.notes, i.created_at, i.updated_at
+                SELECT i.inventory_no, d.dept_name, i.user_no, e.emp_name,
+                       i.[month], i.[year], i.total_device,
+                       i.notes, i.updated_at
                 FROM dbo.asm_inventory AS i
                 LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
                 LEFT JOIN dbo.bas_emp AS e ON e.emp_no = i.user_no
