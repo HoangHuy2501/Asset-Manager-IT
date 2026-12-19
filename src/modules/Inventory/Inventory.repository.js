@@ -36,7 +36,8 @@ class InventoryRepository {
                         when i.sheet_sta=1 then 'checking' -- IT đang check
                         else 'check_inventory' end  AS inventory_status
                 FROM LatestByDept a
-                LEFT JOIN oa_goods_pur_req2 b  ON a.sheet_no = b.sheet_no
+                LEFT JOIN oa_goods_pur_req2 b ON a.sheet_no = b.sheet_no
+                    AND LEFT(b.fee_no, 3) IN ('915', 'IT0')
                 LEFT JOIN asm_inventory i ON i.dept_no = a.dept_no AND i.[month] = MONTH(@CheckDate) AND i.[year] = YEAR(@CheckDate)
                 left join asm_inventory_fail inf on inf.inventory_no= i.inventory_no
                 `)
@@ -71,9 +72,10 @@ class InventoryRepository {
             .query(`
                 SELECT TOP (100) equ_no, equ_name
                 FROM eqm_bas
-                WHERE @search IS NULL
-                    OR CHARINDEX(@search, equ_no) > 0
-                    OR CHARINDEX(@search, equ_name) > 0
+                WHERE LEFT(equ_no, 3) IN ('915', 'IT0')
+                  AND (@search IS NULL
+                       OR CHARINDEX(@search, equ_no) > 0
+                       OR CHARINDEX(@search, equ_name) > 0)
                 ORDER BY equ_no, equ_name;
             `);
         return result.recordset;
@@ -141,7 +143,7 @@ class InventoryRepository {
                    CASE WHEN EXISTS (
                        SELECT 1 FROM dbo.asm_inventory_fail AS f
                        WHERE f.inventory_no = i.inventory_no
-                       -- AND LEFT(f.id_device, 3) IN ('IT0', '915')
+                       AND LEFT(f.id_device, 3) IN ('915', 'IT0')
                    ) THEN 'fail' ELSE 'pass' END AS [status]
             FROM dbo.asm_inventory AS i
             LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
@@ -162,7 +164,7 @@ class InventoryRepository {
                 FROM dbo.asm_inventory AS i
                 LEFT JOIN dbo.asm_inventory_fail AS f
                     ON f.inventory_no = i.inventory_no
-                    -- AND LEFT(f.id_device, 3) IN ('IT0', '915')
+                    AND LEFT(f.id_device, 3) IN ('915', 'IT0')
                 WHERE i.inventory_no = @inventory_no AND i.sheet_sta = 1
                 ORDER BY f.id;
             `);
@@ -271,7 +273,7 @@ class InventoryRepository {
                     SELECT f.id, f.id_device, RTRIM(f.[status]) AS [status], RTRIM(f.status_it) AS status_it
                     FROM dbo.asm_inventory_fail AS f
                     WHERE f.inventory_no = @inventory_no
-                      -- AND LEFT(f.id_device, 3) IN ('IT0', '915')
+                      AND LEFT(f.id_device, 3) IN ('915', 'IT0')
                     ORDER BY f.id;
 
                     COMMIT TRANSACTION;
@@ -357,6 +359,7 @@ class InventoryRepository {
                 WHERE i.sheet_sta = 2
                   AND i.inventory_no = @inventory_no
                   AND i.dept_no = @dept_no
+                  AND LEFT(f.id_device, 3) IN ('915', 'IT0')
                 ORDER BY f.id;
             `);
         return result.recordset;
