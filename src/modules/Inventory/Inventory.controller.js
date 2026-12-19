@@ -74,9 +74,9 @@ exports.ConfirmDeptInventorySheet_sta3 = async (req, res) => {
     return res.json(ApiSuccess.updated('Bộ phận đã xác nhận phiếu kiểm kê', result));
 };
 
-// Trả danh sách phiếu IT đã xử lý và đang chờ bộ phận xác nhận.
+// Trả danh sách dòng thiếu hoặc thừa của phiếu đang chờ bộ phận xác nhận.
 exports.GetPendingDepartmentInventory = async (req, res) => {
-    const rows = await InventoryService.GetPendingDepartmentInventory(req.user.user_no, req.query.dept_no);
+    const rows = await InventoryService.GetPendingDepartmentInventory(req.user.user_no, req.query.inventory_no, req.query.dept_no);
     res.set('Cache-Control', 'no-store');
-    return res.json(ApiSuccess.getSelect('Danh sách phiếu chờ bộ phận xác nhận', rows));
+    return res.json(ApiSuccess.getSelect('Danh sách thiết bị thiếu hoặc thừa chờ bộ phận xác nhận', rows));
 };
