@@ -255,3 +255,9 @@ exports.GetPendingDepartmentInventory = async (userNo, inventoryNumber, requeste
     }
     return InventoryRepository.GetPendingDepartmentInventory(inventoryNo, requestedDept.trim());
 };
+
+// Lấy danh sách và đếm toàn bộ phiếu bộ phận đã xác nhận.
+exports.GetDepartmentConfirmedInventory = async () => {
+    const items = await InventoryRepository.GetDepartmentConfirmedInventory();
+    return { total: items.length, items };
+};

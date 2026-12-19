@@ -361,5 +361,20 @@ class InventoryRepository {
             `);
         return result.recordset;
     }
+    // Lấy toàn bộ phiếu ở bước 3, ưu tiên phiếu mới cập nhật.
+    async GetDepartmentConfirmedInventory() {
+        const pool = await getPool();
+        const result = await pool.request().query(`
+                SELECT i.inventory_no, d.dept_name, i.user_no, e.emp_name,
+                       i.[month], i.[year], i.total_device,
+                       i.notes, i.updated_at
+                FROM dbo.asm_inventory AS i
+                LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
+                LEFT JOIN dbo.bas_emp AS e ON e.emp_no = i.user_no
+                WHERE i.sheet_sta = 3
+                ORDER BY i.updated_at DESC, i.inventory_no DESC;
+            `);
+        return result.recordset;
+    }
 }
 module.exports = new InventoryRepository();

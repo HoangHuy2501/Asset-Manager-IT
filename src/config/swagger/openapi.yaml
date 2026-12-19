@@ -1008,6 +1008,53 @@ paths:
           $ref: '#/components/responses/EmployeeAuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/dept/confirmed:
+    get:
+      operationId: getDepartmentConfirmedInventory
+      tags: [Inventory]
+      summary: Danh sách và tổng số phiếu bộ phận đã xác nhận
+      description: |
+        Trả các phiếu đang ở sheet_sta = 3, chờ kế toán hoàn thành.
+        Tổng số phiếu được tính theo dữ liệu trả về trong items.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách và tổng số phiếu ở bước 3.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string}
+                  data:
+                    type: object
+                    required: [total, items]
+                    properties:
+                      total: {type: integer, minimum: 0}
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          required: [inventory_no, dept_name, user_no, emp_name, month, year, total_device, notes, updated_at]
+                          properties:
+                            inventory_no: {type: integer}
+                            dept_name: {type: string, nullable: true}
+                            user_no: {type: string}
+                            emp_name: {type: string, nullable: true}
+                            month: {type: integer}
+                            year: {type: integer}
+                            total_device: {type: integer, nullable: true}
+                            notes: {type: string, nullable: true}
+                            updated_at: {type: string, format: date-time}
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/Inventory/dept/confirm/{inventory_no}:
     put:
       operationId: confirmDepartmentInventory

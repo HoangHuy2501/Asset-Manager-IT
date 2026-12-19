@@ -80,3 +80,10 @@ exports.GetPendingDepartmentInventory = async (req, res) => {
     res.set('Cache-Control', 'no-store');
     return res.json(ApiSuccess.getSelect('Danh sách thiết bị thiếu hoặc thừa chờ bộ phận xác nhận', rows));
 };
+
+// Trả danh sách phiếu bộ phận đã xác nhận và tổng số phiếu.
+exports.GetDepartmentConfirmedInventory = async (req, res) => {
+    const data = await InventoryService.GetDepartmentConfirmedInventory();
+    res.set('Cache-Control', 'no-store');
+    return res.json(ApiSuccess.getSelect('Danh sách phiếu bộ phận đã xác nhận', data));
+};
