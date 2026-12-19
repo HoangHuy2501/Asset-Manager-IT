@@ -316,6 +316,7 @@ class InventoryRepository {
             `);
         return result.recordset[0].updated === 1;
     }
+    // Lấy các phiếu ở bước 2 theo phòng ban, sắp xếp theo lần cập nhật gần nhất.
     async GetPendingDepartmentInventory(deptNo) {
         const pool = await getPool();
         const result = await pool.request()
