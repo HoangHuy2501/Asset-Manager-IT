@@ -297,7 +297,7 @@ class InventoryRepository {
             `);
         return result.recordset[0];
     }
-    // xác nhận phiếu kiểm kê
+    // Chuyển phiếu sang bước 3 và xóa các dòng thiếu hoặc thừa của chính phiếu trong cùng giao dịch.
     async ConfirmDeptInventorySheet_sta3({ userNo, inventoryNo, deptNo }) {
         const pool = await getPool();
         const result = await pool.request()
@@ -305,16 +305,42 @@ class InventoryRepository {
             .input('user_no', sql.VarChar(20), userNo)
             .input('dept_no', sql.VarChar(20), deptNo)
             .query(`
-                UPDATE dbo.asm_inventory
-                SET sheet_sta = 3, updated_at = SYSDATETIMEOFFSET()
-                WHERE inventory_no = @inventory_no
-                  AND user_no = @user_no
-                  AND dept_no = @dept_no
-                  AND sheet_sta = 2;
+                SET XACT_ABORT ON;
+                DECLARE @month tinyint, @year smallint, @updated_at datetimeoffset(3);
+                DECLARE @updated int;
 
-                SELECT @@ROWCOUNT AS updated;
+                BEGIN TRY
+                    BEGIN TRANSACTION;
+
+                    UPDATE dbo.asm_inventory
+                    SET sheet_sta = 3,
+                        @updated_at = updated_at = SYSDATETIMEOFFSET(),
+                        @month = [month],
+                        @year = [year]
+                    WHERE inventory_no = @inventory_no
+                      AND user_no = @user_no
+                      AND dept_no = @dept_no
+                      AND sheet_sta = 2;
+
+                    SET @updated = @@ROWCOUNT;
+
+                    IF @updated = 1
+                    BEGIN
+                        DELETE FROM dbo.asm_inventory_fail
+                        WHERE inventory_no = @inventory_no;
+                    END;
+
+                    COMMIT TRANSACTION;
+
+                    SELECT @month AS [month], @year AS [year], @updated_at AS updated_at
+                    WHERE @updated = 1;
+                END TRY
+                BEGIN CATCH
+                    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+                    THROW;
+                END CATCH;
             `);
-        return result.recordset[0].updated === 1;
+        return result.recordset[0];
     }
     // Lấy toàn bộ dòng thiếu hoặc thừa của phiếu ở bước 2 thuộc phòng ban được phép xem.
     async GetPendingDepartmentInventory(inventoryNo, deptNo) {
