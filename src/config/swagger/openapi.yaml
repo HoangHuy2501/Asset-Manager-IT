@@ -1038,20 +1038,16 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [inventory_no, dept_no, dept_name, user_no, emp_name, month, year, sheet_sta, status, total_device, notes, created_at, updated_at]
+                          required: [inventory_no, dept_name, user_no, emp_name, month, year, total_device, notes, updated_at]
                           properties:
                             inventory_no: {type: integer}
-                            dept_no: {type: string}
                             dept_name: {type: string, nullable: true}
                             user_no: {type: string}
                             emp_name: {type: string, nullable: true}
                             month: {type: integer}
                             year: {type: integer}
-                            sheet_sta: {type: integer, enum: [3]}
-                            status: {type: string, enum: [waiting]}
                             total_device: {type: integer, nullable: true}
                             notes: {type: string, nullable: true}
-                            created_at: {type: string, format: date-time}
                             updated_at: {type: string, format: date-time}
         '401':
           $ref: '#/components/responses/EmployeeUnauthorized'
