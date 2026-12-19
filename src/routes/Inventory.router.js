@@ -23,6 +23,7 @@ router.post('/create', authenticate, asyncHandler(InventoryController.CreateInve
 
 router.post('/:inventory_no/close', authenticate, asyncHandler(InventoryController.CloseInventory));
 
+router.put('dept/confirm/:inventory_no', authenticate, asyncHandler(InventoryController.ConfirmDeptInventorySheet_sta3))
 router.use((error, req, res, next) => {
     if (res.headersSent || !(error instanceof ApiError)) return next(error);
     return res.status(error.status).json({ success: false, message: error.message });

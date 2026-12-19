@@ -208,3 +208,19 @@ exports.CompleteITInventory = async (userNo, inventoryNumber) => {
     });
     return { inventory_no: inventoryNo, sheet_sta: 2, wecom_notified: wecomNotified };
 };
+
+// bộ phận xác nhận phiếu kiểm kê (sheet_sta = 3)
+exports.ConfirmInventory = async (userNo, inventoryNumber) => {
+    const inventoryNo = Number(inventoryNumber);
+    if (!/^\d+$/.test(inventoryNumber) || inventoryNo < 1 || inventoryNo > 2147483647) {
+        throw ApiError.BadRequest('inventory_no không hợp lệ');
+    }
+    // kiểm tra người xác nhận có cùng phòng ban với phiếu kiểm kê hay không
+    const employee = await AuthRepository.getEmployee(userNo);
+    const deptNo = employee?.dept_no?.trim();
+    if (!deptNo) throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
+    const checkDept = await InventoryRepository.CheckInventoryDept({ userNo, inventoryNo, deptNo });
+    if (!checkDept) throw ApiError.Forbidden('Bạn không có quyền xác nhận phiếu kiểm kê này');
+    // xác nhận phiếu kiểm kê
+    return await InventoryRepository.ConfirmDeptInventorySheet_sta3(inventoryNo)
+}

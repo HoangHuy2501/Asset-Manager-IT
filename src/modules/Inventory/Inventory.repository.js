@@ -283,5 +283,31 @@ class InventoryRepository {
             `);
         return { inventory: result.recordsets[0][0], devices: result.recordsets[1] };
     }
+    // kiểm tra bộ phận có trùng với phiếu kiểm kê hay không
+    async CheckInventoryDept({ userNo, inventoryNo, deptNo }) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('user_no', sql.VarChar, userNo)
+            .input('inventory_no', sql.Int, inventoryNo)
+            .input('dept_no', sql.VarChar, deptNo)
+            .query(`
+                SELECT 1
+                FROM dbo.asm_inventory AS i
+                WHERE i.inventory_no = @inventory_no AND i.dept_no = @dept_no and user_no = @user_no;
+            `);
+        return result.recordset[0];
+    }
+    // xác nhận phiếu kiểm kê
+    async ConfirmDeptInventorySheet_sta3(inventoryNo) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('inventory_no', sql.Int, inventoryNo)
+            .query(`
+                UPDATE dbo.asm_inventory
+                    SET sheet_sta = 3, updated_at = @updated_at
+                    WHERE inventory_no = @inventory_no AND sheet_sta = 2;
+            `);
+        return result.recordset[0];
+    }
 }
 module.exports = new InventoryRepository();
