@@ -1016,6 +1016,7 @@ paths:
       description: |
         Trả các phiếu đang ở sheet_sta = 3, chờ kế toán hoàn thành.
         Tổng số phiếu được tính theo dữ liệu trả về trong items.
+        total_device_recount là số dòng thiết bị trên phiếu T8 gần nhất tính đến hết kỳ của từng phiếu kiểm kê.
       security:
         - bearerAuth: []
       responses:
@@ -1038,7 +1039,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [inventory_no, dept_name, user_no, emp_name, month, year, total_device, notes, updated_at]
+                          required: [inventory_no, dept_name, user_no, emp_name, month, year, total_device, total_device_recount, notes, updated_at]
                           properties:
                             inventory_no: {type: integer}
                             dept_name: {type: string, nullable: true}
@@ -1047,6 +1048,7 @@ paths:
                             month: {type: integer}
                             year: {type: integer}
                             total_device: {type: integer, nullable: true}
+                            total_device_recount: {type: integer, minimum: 0, example: 25}
                             notes: {type: string, nullable: true}
                             updated_at: {type: string, format: date-time}
         '401':
