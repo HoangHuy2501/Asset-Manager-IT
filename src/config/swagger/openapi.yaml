@@ -1016,7 +1016,7 @@ paths:
       description: |
         Trả các phiếu đang ở sheet_sta = 3, chờ kế toán hoàn thành.
         Tổng số phiếu được tính theo dữ liệu trả về trong items.
-        total_device_recount là tổng số thiết bị hiện có trong eqm_bas của phòng ban trên phiếu kiểm kê.
+        total_device_recount là tổng số thiết bị hiện có trong eqm_bas của phòng ban trên phiếu, chỉ đếm mã bắt đầu bằng 915 hoặc IT0.
       security:
         - bearerAuth: []
       responses:
