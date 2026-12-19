@@ -209,7 +209,7 @@ exports.CompleteITInventory = async (userNo, inventoryNumber) => {
     return { inventory_no: inventoryNo, sheet_sta: 2, wecom_notified: wecomNotified };
 };
 
-// bộ phận xác nhận phiếu kiểm kê (sheet_sta = 3)
+// Xác nhận phiếu ở bước 3 và gửi WeCom sau khi giao dịch hoàn tất.
 exports.ConfirmInventory = async (userNo, inventoryNumber) => {
     const inventoryNo = Number(inventoryNumber);
     if (!/^\d+$/.test(inventoryNumber) || inventoryNo < 1 || inventoryNo > 2147483647) {
@@ -224,7 +224,14 @@ exports.ConfirmInventory = async (userNo, inventoryNumber) => {
     // xác nhận phiếu kiểm kê
     const updated = await InventoryRepository.ConfirmDeptInventorySheet_sta3({ userNo, inventoryNo, deptNo });
     if (!updated) throw ApiError.Conflict('Phiếu không còn chờ bộ phận xác nhận (sheet_sta = 2)');
-    return { inventory_no: inventoryNo, sheet_sta: 3 };
+    const summary = { inventory_no: inventoryNo, sheet_sta: 3 };
+    const wecomNotified = await notifyInventoryClosed({
+        ...summary,
+        ...updated,
+        dept_name: employee.dept_name?.trim() || deptNo,
+        performer_name: employee.emp_name?.trim() || userNo
+    });
+    return { ...summary, wecom_notified: wecomNotified };
 };
 
 // Kiểm tra mã phiếu và xác định phòng ban được xem danh sách thiết bị thiếu hoặc thừa.
