@@ -366,11 +366,23 @@ class InventoryRepository {
         const pool = await getPool();
         const result = await pool.request().query(`
                 SELECT i.inventory_no, d.dept_name, i.user_no, e.emp_name,
-                       i.[month], i.[year], i.total_device,
+                       i.[month], i.[year], i.total_device, recount.total_device_recount,
                        i.notes, i.updated_at
                 FROM dbo.asm_inventory AS i
                 LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
                 LEFT JOIN dbo.bas_emp AS e ON e.emp_no = i.user_no
+                OUTER APPLY (
+                    SELECT TOP (1) a.sheet_no
+                    FROM oa_goods_pur_req1 AS a
+                    WHERE a.dept_no = i.dept_no
+                      AND a.sheet_date < DATEADD(MONTH, 1, DATEFROMPARTS(i.[year], i.[month], 1))
+                    ORDER BY a.sheet_date DESC, a.id DESC
+                ) AS latest
+                CROSS APPLY (
+                    SELECT COUNT(*) AS total_device_recount
+                    FROM oa_goods_pur_req2 AS b
+                    WHERE b.sheet_no = latest.sheet_no
+                ) AS recount
                 WHERE i.sheet_sta = 3
                 ORDER BY i.updated_at DESC, i.inventory_no DESC;
             `);
