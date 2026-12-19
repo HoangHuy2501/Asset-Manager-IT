@@ -27,6 +27,8 @@ router.get('/dept/pending', authenticate, asyncHandler(InventoryController.GetPe
 router.get('/dept/confirmed', authenticate, asyncHandler(InventoryController.GetDepartmentConfirmedInventory));
 router.put('/dept/confirm/:inventory_no', authenticate, asyncHandler(InventoryController.ConfirmDeptInventorySheet_sta3));
 
+router.put('/accounting/confirm/:inventory_no', authenticate, asyncHandler(InventoryController.ConfirmAccountingInventory));
+
 router.use((error, req, res, next) => {
     if (res.headersSent || !(error instanceof ApiError)) return next(error);
     return res.status(error.status).json({ success: false, message: error.message });

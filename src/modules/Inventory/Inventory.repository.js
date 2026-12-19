@@ -385,5 +385,37 @@ class InventoryRepository {
             `);
         return result.recordset;
     }
+    // Chuyển phiếu chờ kế toán sang hoàn thành và lấy dữ liệu gửi WeCom.
+    async ConfirmAccountingInventory(inventoryNo) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('inventory_no', sql.Int, inventoryNo)
+            .query(`
+                SET XACT_ABORT ON;
+                DECLARE @dept_no varchar(20), @month tinyint, @year smallint;
+                DECLARE @updated_at datetimeoffset(3);
+
+                UPDATE dbo.asm_inventory
+                SET sheet_sta = 4,
+                    [status] = 'pass',
+                    @updated_at = updated_at = SYSDATETIMEOFFSET(),
+                    @dept_no = dept_no,
+                    @month = [month],
+                    @year = [year]
+                WHERE inventory_no = @inventory_no AND sheet_sta = 3;
+
+                IF @@ROWCOUNT = 0
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM dbo.asm_inventory WHERE inventory_no = @inventory_no)
+                        THROW 51132, 'Inventory is not awaiting accounting', 1;
+                    THROW 51131, 'Inventory not found', 1;
+                END;
+
+                SELECT @dept_no AS dept_no, @month AS [month], @year AS [year],
+                       @updated_at AS updated_at,
+                       (SELECT dept_name FROM dbo.bas_dept WHERE dept_no = @dept_no) AS dept_name;
+            `);
+        return result.recordset[0];
+    }
 }
 module.exports = new InventoryRepository();

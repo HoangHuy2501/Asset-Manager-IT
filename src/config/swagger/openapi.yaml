@@ -1104,6 +1104,55 @@ paths:
           $ref: '#/components/responses/EmployeeAuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/accounting/confirm/{inventory_no}:
+    put:
+      operationId: confirmAccountingInventory
+      tags: [Inventory]
+      summary: Kế toán hoàn thành phiếu kiểm kê
+      description: |
+        Chỉ tài khoản thuộc phòng ban cấu hình bằng ACCOUNTING_DEPT_NO được xác nhận.
+        Chuyển phiếu từ sheet_sta = 3 sang 4, đặt status = pass và cập nhật updated_at.
+        Gửi WeCom sau khi lưu. Nếu gửi thất bại, wecom_notified là false.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: inventory_no
+          required: true
+          schema: {type: integer, minimum: 1, maximum: 2147483647, example: 42}
+      responses:
+        '200':
+          description: Kế toán đã hoàn thành kiểm kê.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Kế toán đã hoàn thành kiểm kê}
+                  data:
+                    type: object
+                    required: [inventory_no, sheet_sta, status, wecom_notified]
+                    properties:
+                      inventory_no: {type: integer, example: 42}
+                      sheet_sta: {type: integer, enum: [4]}
+                      status: {type: string, enum: [pass]}
+                      wecom_notified: {type: boolean, example: true}
+        '400':
+          description: inventory_no không hợp lệ.
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Chỉ bộ phận kế toán được hoàn thành kiểm kê.
+        '404':
+          description: Không tìm thấy phiếu kiểm kê.
+        '409':
+          description: Phiếu không ở trạng thái chờ kế toán hoàn thành.
+        '503':
+          description: Backend thiếu cấu hình JWT hoặc mã phòng ban kế toán.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 components:
   securitySchemes:
     bearerAuth:

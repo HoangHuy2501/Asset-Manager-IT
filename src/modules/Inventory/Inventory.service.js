@@ -261,3 +261,39 @@ exports.GetDepartmentConfirmedInventory = async () => {
     const items = await InventoryRepository.GetDepartmentConfirmedInventory();
     return { total: items.length, items };
 };
+
+// Kiểm tra quyền kế toán, hoàn thành phiếu và gửi WeCom sau khi lưu.
+exports.ConfirmAccountingInventory = async (userNo, inventoryNumber) => {
+    const accountingDept = process.env.ACCOUNTING_DEPT_NO?.trim();
+    if (!accountingDept) throw new ApiError(503, 'Chưa cấu hình mã phòng ban kế toán');
+
+    const employee = await AuthRepository.getEmployee(userNo);
+    if (employee?.dept_no?.trim().toUpperCase() !== accountingDept.toUpperCase()) {
+        throw ApiError.Forbidden('Chỉ bộ phận kế toán được hoàn thành kiểm kê');
+    }
+
+    const inventoryNo = Number(inventoryNumber);
+    if (!/^\d+$/.test(inventoryNumber) || inventoryNo < 1 || inventoryNo > 2147483647) {
+        throw ApiError.BadRequest('inventory_no không hợp lệ');
+    }
+
+    let inventory;
+    try {
+        inventory = await InventoryRepository.ConfirmAccountingInventory(inventoryNo);
+    } catch (error) {
+        if (error.number === 51131) throw ApiError.NotFound('Không tìm thấy phiếu kiểm kê');
+        if (error.number === 51132) throw ApiError.Conflict('Chỉ được hoàn thành phiếu đang chờ kế toán (sheet_sta = 3)');
+        throw error;
+    }
+
+    const summary = { inventory_no: inventoryNo, sheet_sta: 4, status: 'pass' };
+    const wecomNotified = await notifyInventoryClosed({
+        ...summary,
+        month: inventory.month,
+        year: inventory.year,
+        updated_at: inventory.updated_at,
+        dept_name: inventory.dept_name?.trim() || inventory.dept_no,
+        performer_name: employee.emp_name?.trim() || userNo
+    });
+    return { ...summary, wecom_notified: wecomNotified };
+};

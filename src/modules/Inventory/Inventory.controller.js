@@ -87,3 +87,9 @@ exports.GetDepartmentConfirmedInventory = async (req, res) => {
     res.set('Cache-Control', 'no-store');
     return res.json(ApiSuccess.getSelect('Danh sách phiếu bộ phận đã xác nhận', data));
 };
+
+// Xác nhận hoàn thành phiếu kiểm kê theo yêu cầu của kế toán.
+exports.ConfirmAccountingInventory = async (req, res) => {
+    const data = await InventoryService.ConfirmAccountingInventory(req.user.user_no, req.params.inventory_no);
+    return res.json(ApiSuccess.updated('Kế toán đã hoàn thành kiểm kê', data));
+};
