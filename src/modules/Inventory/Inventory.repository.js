@@ -371,14 +371,10 @@ class InventoryRepository {
                 FROM dbo.asm_inventory AS i
                 LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
                 LEFT JOIN dbo.bas_emp AS e ON e.emp_no = i.user_no
-                CROSS APPLY (VALUES (DATEFROMPARTS(i.[year], i.[month], 1))) AS period(start_date)
                 CROSS APPLY (
                     SELECT COUNT(*) AS total_device_recount
-                    FROM oa_goods_pur_req1 AS a
-                    INNER JOIN oa_goods_pur_req2 AS b ON b.sheet_no = a.sheet_no
-                    WHERE a.dept_no = i.dept_no
-                      AND a.sheet_date >= period.start_date
-                      AND a.sheet_date < DATEADD(MONTH, 1, period.start_date)
+                    FROM dbo.eqm_bas AS equipment
+                    WHERE equipment.dept_no = i.dept_no
                 ) AS recount
                 WHERE i.sheet_sta = 3
                 ORDER BY i.updated_at DESC, i.inventory_no DESC;
