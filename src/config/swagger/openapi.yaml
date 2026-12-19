@@ -1015,7 +1015,8 @@ paths:
       summary: Bộ phận xác nhận phiếu sau khi IT hoàn thành kiểm tra
       description: |
         Người gọi phải là người tạo phiếu và đang thuộc phòng ban của phiếu.
-        API chuyển sheet_sta từ 2 sang 3 và cập nhật updated_at.
+        API chuyển sheet_sta từ 2 sang 3 và xóa các dòng thiếu hoặc thừa của phiếu trong cùng giao dịch.
+        WeCom được gửi sau khi lưu. Nếu gửi thất bại, wecom_notified là false.
       security:
         - bearerAuth: []
       parameters:
@@ -1036,10 +1037,11 @@ paths:
                   message: {type: string, example: Bộ phận đã xác nhận phiếu kiểm kê}
                   data:
                     type: object
-                    required: [inventory_no, sheet_sta]
+                    required: [inventory_no, sheet_sta, wecom_notified]
                     properties:
                       inventory_no: {type: integer, example: 42}
                       sheet_sta: {type: integer, enum: [3]}
+                      wecom_notified: {type: boolean, example: true}
         '400':
           description: inventory_no không hợp lệ.
         '401':
