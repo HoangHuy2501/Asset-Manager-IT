@@ -298,16 +298,23 @@ class InventoryRepository {
         return result.recordset[0];
     }
     // xác nhận phiếu kiểm kê
-    async ConfirmDeptInventorySheet_sta3(inventoryNo) {
+    async ConfirmDeptInventorySheet_sta3({ userNo, inventoryNo, deptNo }) {
         const pool = await getPool();
         const result = await pool.request()
             .input('inventory_no', sql.Int, inventoryNo)
+            .input('user_no', sql.VarChar(20), userNo)
+            .input('dept_no', sql.VarChar(20), deptNo)
             .query(`
                 UPDATE dbo.asm_inventory
-                    SET sheet_sta = 3, updated_at = @updated_at
-                    WHERE inventory_no = @inventory_no AND sheet_sta = 2;
+                SET sheet_sta = 3, updated_at = SYSDATETIMEOFFSET()
+                WHERE inventory_no = @inventory_no
+                  AND user_no = @user_no
+                  AND dept_no = @dept_no
+                  AND sheet_sta = 2;
+
+                SELECT @@ROWCOUNT AS updated;
             `);
-        return result.recordset[0];
+        return result.recordset[0].updated === 1;
     }
 }
 module.exports = new InventoryRepository();

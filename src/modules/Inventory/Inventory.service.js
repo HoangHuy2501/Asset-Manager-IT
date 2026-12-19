@@ -222,5 +222,7 @@ exports.ConfirmInventory = async (userNo, inventoryNumber) => {
     const checkDept = await InventoryRepository.CheckInventoryDept({ userNo, inventoryNo, deptNo });
     if (!checkDept) throw ApiError.Forbidden('Bạn không có quyền xác nhận phiếu kiểm kê này');
     // xác nhận phiếu kiểm kê
-    return await InventoryRepository.ConfirmDeptInventorySheet_sta3(inventoryNo)
-}
+    const updated = await InventoryRepository.ConfirmDeptInventorySheet_sta3({ userNo, inventoryNo, deptNo });
+    if (!updated) throw ApiError.Conflict('Phiếu không còn chờ bộ phận xác nhận (sheet_sta = 2)');
+    return { inventory_no: inventoryNo, sheet_sta: 3 };
+};
