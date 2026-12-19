@@ -375,6 +375,7 @@ class InventoryRepository {
                     SELECT COUNT(*) AS total_device_recount
                     FROM dbo.eqm_bas AS equipment
                     WHERE equipment.dept_no = i.dept_no
+                      AND LEFT(equipment.equ_no, 3) IN ('915', 'IT0')
                 ) AS recount
                 WHERE i.sheet_sta = 3
                 ORDER BY i.updated_at DESC, i.inventory_no DESC;
