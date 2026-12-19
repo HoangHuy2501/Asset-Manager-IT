@@ -24,6 +24,7 @@ router.post('/create', authenticate, asyncHandler(InventoryController.CreateInve
 router.post('/:inventory_no/close', authenticate, asyncHandler(InventoryController.CloseInventory));
 
 router.get('/dept/pending', authenticate, asyncHandler(InventoryController.GetPendingDepartmentInventory));
+router.get('/dept/confirmed', authenticate, asyncHandler(InventoryController.GetDepartmentConfirmedInventory));
 router.put('/dept/confirm/:inventory_no', authenticate, asyncHandler(InventoryController.ConfirmDeptInventorySheet_sta3));
 
 router.use((error, req, res, next) => {
