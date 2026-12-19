@@ -361,5 +361,23 @@ class InventoryRepository {
             `);
         return result.recordset;
     }
+    // Lấy các phiếu ở bước 3 theo phạm vi phòng ban đã được xác định.
+    async GetDepartmentConfirmedInventory(deptNo) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('dept_no', sql.VarChar(20), deptNo)
+            .query(`
+                SELECT i.inventory_no, i.dept_no, d.dept_name, i.user_no, e.emp_name,
+                       i.[month], i.[year], i.sheet_sta, i.[status], i.total_device,
+                       i.notes, i.created_at, i.updated_at
+                FROM dbo.asm_inventory AS i
+                LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
+                LEFT JOIN dbo.bas_emp AS e ON e.emp_no = i.user_no
+                WHERE i.sheet_sta = 3
+                  AND (@dept_no IS NULL OR i.dept_no = @dept_no)
+                ORDER BY i.updated_at DESC, i.inventory_no DESC;
+            `);
+        return result.recordset;
+    }
 }
 module.exports = new InventoryRepository();
