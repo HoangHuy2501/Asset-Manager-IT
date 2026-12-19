@@ -1008,6 +1008,68 @@ paths:
           $ref: '#/components/responses/EmployeeAuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/dept/confirmed:
+    get:
+      operationId: getDepartmentConfirmedInventory
+      tags: [Inventory]
+      summary: Danh sách và tổng số phiếu bộ phận đã xác nhận
+      description: |
+        Trả các phiếu đang ở sheet_sta = 3, chờ kế toán hoàn thành.
+        Người dùng ngoài IT xem phòng ban hiện tại. IT DO0005 có thể lọc
+        theo dept_no hoặc xem tất cả phòng ban khi bỏ qua tham số.
+        Tổng số phiếu được tính theo dữ liệu trả về trong items.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: dept_no
+          description: Mã phòng ban để lọc, dành cho IT.
+          schema: {type: string, minLength: 1, maxLength: 20, example: DO0062}
+      responses:
+        '200':
+          description: Danh sách và tổng số phiếu trong phạm vi được phép xem.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string}
+                  data:
+                    type: object
+                    required: [total, items]
+                    properties:
+                      total: {type: integer, minimum: 0}
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          required: [inventory_no, dept_no, dept_name, user_no, emp_name, month, year, sheet_sta, status, total_device, notes, created_at, updated_at]
+                          properties:
+                            inventory_no: {type: integer}
+                            dept_no: {type: string}
+                            dept_name: {type: string, nullable: true}
+                            user_no: {type: string}
+                            emp_name: {type: string, nullable: true}
+                            month: {type: integer}
+                            year: {type: integer}
+                            sheet_sta: {type: integer, enum: [3]}
+                            status: {type: string, enum: [waiting]}
+                            total_device: {type: integer, nullable: true}
+                            notes: {type: string, nullable: true}
+                            created_at: {type: string, format: date-time}
+                            updated_at: {type: string, format: date-time}
+        '400':
+          description: dept_no không hợp lệ.
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Tài khoản chưa có phòng ban.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/Inventory/dept/confirm/{inventory_no}:
     put:
       operationId: confirmDepartmentInventory
