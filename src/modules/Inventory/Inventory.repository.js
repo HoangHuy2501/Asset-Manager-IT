@@ -72,7 +72,7 @@ class InventoryRepository {
             .query(`
                 SELECT TOP (100) equ_no, equ_name
                 FROM eqm_bas
-                WHERE LEFT(equ_no, 3) IN ('915', 'IT0')
+                WHERE LEFT(equ_no, 3) IN ('915', 'IT0') and equ_status in (13,12) and act_sw=1
                   AND (@search IS NULL
                        OR CHARINDEX(@search, equ_no) > 0
                        OR CHARINDEX(@search, equ_name) > 0)
@@ -376,9 +376,9 @@ class InventoryRepository {
                 LEFT JOIN dbo.bas_emp AS e ON e.emp_no = i.user_no
                 CROSS APPLY (
                     SELECT COUNT(*) AS total_device_recount
-                    FROM dbo.eqm_bas AS equipment
-                    WHERE equipment.dept_no = i.dept_no
-                      AND LEFT(equipment.equ_no, 3) IN ('915', 'IT0')
+                    FROM dbo.eqm_bas AS e
+                    WHERE e.dept_no = i.dept_no
+                      AND LEFT(e.equ_no, 3) IN ('915', 'IT0') and e.equ_status in (13,12) and act_sw=1
                 ) AS recount
                 WHERE i.sheet_sta = 3
                 ORDER BY i.updated_at DESC, i.inventory_no DESC;
