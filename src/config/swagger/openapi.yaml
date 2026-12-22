@@ -23,6 +23,8 @@ tags:
     description: Danh sách phòng ban
   - name: Inventory
     description: Danh sách thiết bị và trạng thái kiểm kê
+  - name: External Repairs
+    description: Số liệu sửa chữa ngoài
 paths:
   /api/Permission/list:
     get:
@@ -355,6 +357,59 @@ paths:
           $ref: '#/components/responses/EmployeeServerError'
         '503':
           $ref: '#/components/responses/EmployeeAuthUnavailable'
+  /api/external/repairs/dashboard/count:
+    get:
+      operationId: getExternalRepairsDashboardCount
+      tags: [External Repairs]
+      summary: Lấy số liệu dashboard sửa chữa ngoài
+      description: |
+        CountGatePass đếm các phiếu xin ra cổng của phòng DO0005, không giới hạn ngày.
+        CountRepairRequestForm đếm các dòng thiết bị sửa chữa trong năm 2026
+        có mã bắt đầu bằng 915 hoặc IT00. Mỗi dòng chi tiết được tính một lần.
+        API không có tham số và không yêu cầu Bearer token.
+      responses:
+        '200':
+          description: Hai số đếm, mỗi số nằm trong một mảng có một phần tử.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, enum: [list inventory]}
+                  data:
+                    type: object
+                    required: [CountGatePass, CountRepairRequestForm]
+                    properties:
+                      CountGatePass:
+                        type: array
+                        minItems: 1
+                        maxItems: 1
+                        items:
+                          type: object
+                          required: [CountGatePass]
+                          properties:
+                            CountGatePass: {type: integer, minimum: 0}
+                      CountRepairRequestForm:
+                        type: array
+                        minItems: 1
+                        maxItems: 1
+                        items:
+                          type: object
+                          required: [CountRepairRequestForm]
+                          properties:
+                            CountRepairRequestForm: {type: integer, minimum: 0}
+              example:
+                success: true
+                message: list inventory
+                data:
+                  CountGatePass:
+                    - CountGatePass: 12
+                  CountRepairRequestForm:
+                    - CountRepairRequestForm: 8
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/dashboard:
     get:
       operationId: getDashboardDeviceTotals
