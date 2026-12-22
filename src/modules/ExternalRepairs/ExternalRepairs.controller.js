@@ -10,8 +10,8 @@ exports.GetCountDashboardExternalRepairs = async (req, res, next) => {
             ExternalRepairsRepository.CountRepairRequestForm()
         ])
         const result = {
-            CountGatePass: CountGatePass,
-            CountRepairRequestForm: CountRepairRequestForm
+            CountGatePass: CountGatePass?.[0]?.CountGatePass,
+            CountRepairRequestForm: CountRepairRequestForm?.[0]?.CountRepairRequestForm
         }
         return res.json(ApiSuccess.getSelect('list inventory', result));
     } catch (error) {
