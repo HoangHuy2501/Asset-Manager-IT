@@ -17,3 +17,22 @@ exports.update = async (req, res) => {
 exports.clear = async (req, res) => {
     res.json(success.updated('Đã thu hồi toàn bộ quyền', await service.clear(req.params.dept_no)));
 };
+
+// Thêm một phòng ban kiểm kê cho tài khoản.
+exports.CreateDepartmentAssignment = async (req, res) => {
+    const data = await service.CreateDepartmentAssignment(req.body);
+    return res.status(201).json(success.created('Đã gán phòng ban kiểm kê', data));
+};
+
+// Xóa một phân công kiểm kê theo ID.
+exports.DeleteDepartmentAssignment = async (req, res) => {
+    await service.DeleteDepartmentAssignment(req.params.id);
+    return res.json(success.deleted('Đã xóa phân công kiểm kê'));
+};
+
+// Trả các phòng ban kiểm kê đã gán cho tài khoản.
+exports.ListDepartmentAssignments = async (req, res) => {
+    const data = await service.ListDepartmentAssignments(req.user.user_no);
+    res.set('Cache-Control', 'no-store');
+    return res.json(success.getSelect('Danh sách phòng ban kiểm kê', data));
+};

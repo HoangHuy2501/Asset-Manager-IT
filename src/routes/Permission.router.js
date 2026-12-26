@@ -5,6 +5,8 @@ const auth = require('../modules/Auth/Auth.repository');
 const controller = require('../modules/Permission/Permission.controller');
 const ApiError = require('../utils/ApiError');
 
+router.get('/dept-assignments', authenticate, wrap(controller.ListDepartmentAssignments));
+
 router.use(authenticate, wrap(async (req, res, next) => {
     if (!await auth.isIT(req.user.user_no)) {
         throw ApiError.Forbidden('Chỉ phòng IT (DO0005) được quản lý quyền');
@@ -12,6 +14,9 @@ router.use(authenticate, wrap(async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
 }));
+
+router.post('/dept-assignments', wrap(controller.CreateDepartmentAssignment));
+router.delete('/dept-assignments/:id', wrap(controller.DeleteDepartmentAssignment));
 
 router.get('/list', wrap(controller.list));
 router.get('/:dept_no/modules', wrap(controller.details));
