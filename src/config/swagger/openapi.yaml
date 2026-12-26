@@ -25,6 +25,8 @@ tags:
     description: Danh sách thiết bị và trạng thái kiểm kê
   - name: External Repairs
     description: Số liệu sửa chữa ngoài
+  - name: Warehouse IT
+    description: Tra cứu thiết bị kho IT
 paths:
   /api/Permission/list:
     get:
@@ -357,6 +359,74 @@ paths:
           $ref: '#/components/responses/EmployeeServerError'
         '503':
           $ref: '#/components/responses/EmployeeAuthUnavailable'
+  /api/warehouse/list/status12:
+    get:
+      operationId: getWarehouseITDeviceStatus12
+      tags: [Warehouse IT]
+      summary: Lấy thiết bị kho IT có trạng thái 12
+      description: |
+        Lọc eqm_bas theo equ_status = 12 và mã bắt đầu bằng 915 hoặc IT0.
+        Trả dòng đầu tiên theo thứ tự equ_no tăng dần.
+        Nếu không có dòng phù hợp, phản hồi 200 chỉ có success và message.
+      responses:
+        '200':
+          description: Kết quả tra cứu thiết bị kho IT.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, enum: [list device for warehouse]}
+                  data:
+                    type: object
+                    properties:
+                      equ_no: {type: string, example: '91503866'}
+                      equ_name: {type: string, nullable: true}
+                      equ_spec: {type: string, nullable: true}
+                      equ_desc: {type: string, nullable: true}
+                      equ_type: {type: string, nullable: true}
+                      equ_status:
+                        oneOf:
+                          - {type: integer, enum: [12]}
+                          - {type: string, enum: ['12']}
+                      equ_addr: {type: string, nullable: true}
+                      dept_no: {type: string, nullable: true}
+                      pic_no: {type: string, nullable: true}
+                      su_no: {type: string, nullable: true}
+                      made_com: {type: string, nullable: true}
+                      pur_date: {type: string, format: date-time, nullable: true}
+                      use_date: {type: string, format: date-time, nullable: true}
+                      modify_date: {type: string, format: date-time, nullable: true}
+                      modify_user: {type: string, nullable: true}
+                      rem: {type: string, nullable: true}
+              examples:
+                found:
+                  value:
+                    success: true
+                    message: list device for warehouse
+                    data:
+                      equ_no: '91503866'
+                      equ_name: Màn hình
+                      equ_spec: Redmi 24f 23.8 inch
+                      equ_desc: Screen Redmi
+                      equ_type: IT003
+                      equ_status: 12
+                      equ_addr: null
+                      dept_no: DO0005
+                      pic_no: null
+                      su_no: null
+                      made_com: Redmi
+                      pur_date: '2023-10-16T00:00:00.000Z'
+                      use_date: '2023-10-23T00:00:00.000Z'
+                      modify_date: '2026-12-16T10:54:36.497Z'
+                      modify_user: '10224'
+                      rem: null
+                empty:
+                  value: {success: true, message: list device for warehouse}
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/external/repairs/dashboard/count:
     get:
       operationId: getExternalRepairsDashboardCount
@@ -366,10 +436,12 @@ paths:
         CountGatePass đếm các phiếu xin ra cổng của phòng DO0005, không giới hạn ngày.
         CountRepairRequestForm đếm các dòng thiết bị sửa chữa trong năm 2026
         có mã bắt đầu bằng 915 hoặc IT00. Mỗi dòng chi tiết được tính một lần.
-        API không có tham số và không yêu cầu Bearer token.
+        API không có tham số.
+      security:
+        - bearerAuth: []
       responses:
         '200':
-          description: Hai số đếm, mỗi số nằm trong một mảng có một phần tử.
+          description: Số phiếu ra cổng và số dòng thiết bị sửa chữa.
           content:
             application/json:
               schema:
@@ -382,32 +454,16 @@ paths:
                     type: object
                     required: [CountGatePass, CountRepairRequestForm]
                     properties:
-                      CountGatePass:
-                        type: array
-                        minItems: 1
-                        maxItems: 1
-                        items:
-                          type: object
-                          required: [CountGatePass]
-                          properties:
-                            CountGatePass: {type: integer, minimum: 0}
-                      CountRepairRequestForm:
-                        type: array
-                        minItems: 1
-                        maxItems: 1
-                        items:
-                          type: object
-                          required: [CountRepairRequestForm]
-                          properties:
-                            CountRepairRequestForm: {type: integer, minimum: 0}
+                      CountGatePass: {type: integer, minimum: 0}
+                      CountRepairRequestForm: {type: integer, minimum: 0}
               example:
                 success: true
                 message: list inventory
-                data:
-                  CountGatePass:
-                    - CountGatePass: 12
-                  CountRepairRequestForm:
-                    - CountRepairRequestForm: 8
+                data: {CountGatePass: 12, CountRepairRequestForm: 8}
+        '401':
+          description: Thiếu Bearer token hoặc phiên không hợp lệ.
+        '503':
+          description: Cấu hình xác thực JWT chưa hợp lệ.
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/dashboard:
