@@ -1269,7 +1269,7 @@ paths:
       operationId: listInventoryDepartmentAssignments
       tags: [Permission]
       summary: Lấy phòng ban kiểm kê của tài khoản đăng nhập
-      description: Lấy user_no từ Bearer token.
+      description: Lấy user_no từ Bearer token. primary_department là phòng ban chính trong bas_emp. data là danh sách phân công trong asm_dept_inventory.
       security:
         - bearerAuth: []
       responses:
@@ -1279,10 +1279,18 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [success, message, data]
+                required: [success, message, data, primary_department]
                 properties:
                   success: {type: boolean, enum: [true]}
                   message: {type: string}
+                  primary_department:
+                    type: object
+                    nullable: true
+                    description: Phòng ban chính. Null nếu hồ sơ chưa có phòng ban.
+                    required: [dept_no, dept_name]
+                    properties:
+                      dept_no: {type: string, example: DO0005}
+                      dept_name: {type: string, nullable: true}
                   data:
                     type: array
                     items:

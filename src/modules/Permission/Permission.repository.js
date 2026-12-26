@@ -119,17 +119,23 @@ exports.DeleteDepartmentAssignment = async (id) => {
     return result.recordset[0].deleted === 1;
 };
 
-// Lấy toàn bộ phòng ban kiểm kê đã gán cho tài khoản.
+// Lấy phòng ban chính và các phòng ban kiểm kê đã gán cho tài khoản.
 exports.ListDepartmentAssignments = async (userNo) => {
     const pool = await db.getPool();
     const result = await pool.request()
         .input('user_no', sql.VarChar(20), userNo)
         .query(`
+            SELECT e.dept_no, d.dept_name
+            FROM dbo.bas_emp AS e
+            LEFT JOIN dbo.bas_dept AS d ON d.dept_no = e.dept_no
+            WHERE e.emp_no = @user_no AND e.dept_no IS NOT NULL;
+
             SELECT a.id, a.user_no, a.dept_no, d.dept_name, a.created_at
             FROM dbo.asm_dept_inventory AS a
             INNER JOIN dbo.bas_dept AS d ON d.dept_no = a.dept_no
             WHERE a.user_no = @user_no
             ORDER BY a.id;
         `);
-    return result.recordset;
+    const [primaryDepartments, assignments] = result.recordsets;
+    return { primaryDepartment: primaryDepartments[0] ?? null, assignments };
 };
