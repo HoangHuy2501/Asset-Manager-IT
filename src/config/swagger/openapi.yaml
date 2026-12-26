@@ -1264,6 +1264,128 @@ paths:
           description: Backend thiếu cấu hình JWT hoặc mã phòng ban kế toán.
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/Inventory/dept-assignments:
+    post:
+      operationId: createInventoryDepartmentAssignment
+      tags: [Inventory]
+      summary: Gán phòng ban kiểm kê cho tài khoản
+      description: Chỉ IT DO0005 được thêm phân công.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_no, dept_no]
+              properties:
+                user_no: {type: string, minLength: 1, maxLength: 20, example: '10224'}
+                dept_no: {type: string, minLength: 1, maxLength: 20, example: DO0062}
+      responses:
+        '201':
+          description: Đã gán phòng ban kiểm kê.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string}
+                  data:
+                    $ref: '#/components/schemas/InventoryDepartmentAssignment'
+        '400':
+          description: Tham số không hợp lệ.
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Tài khoản không có quyền thực hiện thao tác.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '409':
+          description: Tài khoản đã được gán phòng ban này.
+  /api/Inventory/dept-assignments/{id}:
+    delete:
+      operationId: deleteInventoryDepartmentAssignment
+      tags: [Inventory]
+      summary: Xóa phân công kiểm kê theo ID
+      description: Chỉ IT DO0005 được xóa phân công.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: integer, minimum: 1, maximum: 2147483647}
+      responses:
+        '200':
+          description: Đã xóa phân công kiểm kê.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string}
+        '400':
+          description: Tham số không hợp lệ.
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Tài khoản không có quyền thực hiện thao tác.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '404':
+          description: Không tìm thấy phân công kiểm kê.
+  /api/Inventory/dept-assignments/user/{user_no}:
+    get:
+      operationId: listInventoryDepartmentAssignments
+      tags: [Inventory]
+      summary: Lấy phòng ban kiểm kê theo tài khoản
+      description: Người dùng xem phân công của mình. IT có thể tra cứu tài khoản khác.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: user_no
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 20, example: '10224'}
+      responses:
+        '200':
+          description: Danh sách phòng ban kiểm kê, rỗng nếu chưa có phân công.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string}
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/InventoryDepartmentAssignment'
+                        - type: object
+                          required: [dept_name]
+                          properties:
+                            dept_name: {type: string, nullable: true}
+        '400':
+          description: Tham số không hợp lệ.
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Tài khoản không có quyền thực hiện thao tác.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 components:
   securitySchemes:
     bearerAuth:
@@ -1271,6 +1393,14 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    InventoryDepartmentAssignment:
+      type: object
+      required: [id, user_no, dept_no, created_at]
+      properties:
+        id: {type: integer}
+        user_no: {type: string}
+        dept_no: {type: string}
+        created_at: {type: string, format: date-time}
     Employee:
       type: object
       required: [user_no, emp_name, dept_no, dept_name]
