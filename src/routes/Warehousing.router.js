@@ -5,12 +5,14 @@ const ApiError = require('../utils/ApiError');
 const authenticate = require('../middleware/authenticate');
 const WarehousingController = require('../modules/WarehousingIT/Warehousing.controller');
 
-/* GET home page. */
+function handleApiError(error, req, res, next) {
+    if (res.headersSent || !(error instanceof ApiError)) return next(error);
+    return res.status(error.status).json({ success: false, message: error.message });
+}
+
 router.get('/list/status12', authenticate, asyncHandler(WarehousingController.GetListDeviceWarehouse));
 router.get('/count', authenticate, asyncHandler(WarehousingController.DashboardWarehouseITCount))
 router.get('/list/status13', authenticate, asyncHandler(WarehousingController.GetStockInDevices));
-router.post('/stock-in', authenticate, asyncHandler(WarehousingController.StockInDevice), (error, req, res, next) => {
-    if (res.headersSent || !(error instanceof ApiError)) return next(error);
-    return res.status(error.status).json({ success: false, message: error.message });
-});
+router.get('/logs', authenticate, asyncHandler(WarehousingController.GetWarehouseLogs), handleApiError);
+router.post('/stock-in', authenticate, asyncHandler(WarehousingController.StockInDevice), handleApiError);
 module.exports = router;
