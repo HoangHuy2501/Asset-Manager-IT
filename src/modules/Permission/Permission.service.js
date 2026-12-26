@@ -69,5 +69,5 @@ exports.DeleteDepartmentAssignment = async value => {
     }
 };
 
-// Lấy phân công của tài khoản đã xác thực.
-exports.ListDepartmentAssignments = userNo => repo.ListDepartmentAssignments(userNo);
+// Lấy phân công theo mã tài khoản đã được kiểm tra quyền tại router.
+exports.ListDepartmentAssignments = userNo => repo.ListDepartmentAssignments(assignmentCode(userNo, 'user_no'));
