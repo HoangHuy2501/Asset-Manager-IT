@@ -30,9 +30,12 @@ exports.DeleteDepartmentAssignment = async (req, res) => {
     return res.json(success.deleted('Đã xóa phân công kiểm kê'));
 };
 
-// Trả các phòng ban kiểm kê đã gán cho tài khoản.
+// Trả phòng ban chính và các phòng ban kiểm kê đã gán cho tài khoản.
 exports.ListDepartmentAssignments = async (req, res) => {
-    const data = await service.ListDepartmentAssignments(req.user.user_no);
+    const { primaryDepartment, assignments } = await service.ListDepartmentAssignments(req.user.user_no);
     res.set('Cache-Control', 'no-store');
-    return res.json(success.getSelect('Danh sách phòng ban kiểm kê', data));
+    return res.json({
+        ...success.getSelect('Danh sách phòng ban kiểm kê', assignments),
+        primary_department: primaryDepartment
+    });
 };
