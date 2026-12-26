@@ -1,10 +1,51 @@
 const InventoryRepository = require('./Inventory.repository');
+const PermissionRepository = require('../Permission/Permission.repository');
 const AuthRepository = require('../Auth/Auth.repository');
 const notifyInventoryClosed = require('./Inventory.wecom.hook');
 const ApiError = require('../../utils/ApiError');
 
+// Kiểm tra phòng ban chính hoặc phòng ban được phân công kiểm kê.
+async function resolveInventoryDepartment(userNo, employee, requestedDept, allowIT = false) {
+    const primaryDept = employee?.dept_no?.trim();
+    if (requestedDept === undefined) {
+        if (!primaryDept) throw ApiError.Forbidden('Tài khoản chưa có phòng ban chính');
+        return primaryDept;
+    }
+    if (typeof requestedDept !== 'string' || !requestedDept.trim() || requestedDept.trim().length > 20) {
+        throw ApiError.BadRequest('dept_no không hợp lệ');
+    }
+
+    const deptNo = requestedDept.trim().toUpperCase();
+    if (deptNo === primaryDept?.toUpperCase()) return primaryDept;
+    if (allowIT && primaryDept?.toUpperCase() === 'DO0005') return requestedDept.trim();
+
+    const { assignments } = await PermissionRepository.ListDepartmentAssignments(userNo);
+    const assignment = assignments.find(row => row.dept_no.trim().toUpperCase() === deptNo);
+    if (!assignment) throw ApiError.Forbidden('Bạn không được phân công kiểm kê phòng ban này');
+    return assignment.dept_no.trim();
+}
+
+// Xác định phòng ban từ phiếu và kiểm tra quyền người tạo khi thực hiện ghi.
+async function getInventoryDepartment(inventoryNo, owner) {
+    const inventory = await InventoryRepository.GetInventoryDepartment(inventoryNo, owner);
+    if (!inventory) {
+        if (owner !== undefined) throw ApiError.Forbidden('Bạn không có quyền xử lý phiếu kiểm kê này');
+        throw ApiError.NotFound('Không tìm thấy phiếu kiểm kê');
+    }
+    return inventory;
+}
+
+// Lấy danh sách thiết bị của phòng ban được phép kiểm kê.
+exports.GetListInventory = async (userNo, query) => {
+    const { dept_no, month, year } = query;
+    const employee = await AuthRepository.getEmployee(userNo);
+    const deptNo = await resolveInventoryDepartment(userNo, employee, dept_no, true);
+    return InventoryRepository.GetListInventory(deptNo, month, year);
+};
+
+// Tạo phiếu cho phòng ban chính hoặc phòng ban được phân công.
 exports.CreateInventory = async (userNo, body) => {
-    const { total_device, notes = null } = body ?? {};
+    const { total_device, notes = null, dept_no } = body ?? {};
     if (!Number.isInteger(total_device) || total_device < 0 || total_device > 2147483647) {
         throw ApiError.BadRequest('Tổng thiết bị phải là số nguyên từ 0 đến 2147483647');
     }
@@ -14,10 +55,7 @@ exports.CreateInventory = async (userNo, body) => {
     }
 
     const employee = await AuthRepository.getEmployee(userNo);
-    const deptNo = employee?.dept_no?.trim();
-    if (!deptNo) {
-        throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
-    }
+    const deptNo = await resolveInventoryDepartment(userNo, employee, dept_no);
 
     try {
         return await InventoryRepository.CreateInventory({
@@ -68,8 +106,8 @@ exports.CloseInventory = async (userNo, inventoryNumber, body) => {
     });
 
     const employee = await AuthRepository.getEmployee(userNo);
-    const deptNo = employee?.dept_no?.trim();
-    if (!deptNo) throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
+    const inventory = await getInventoryDepartment(inventoryNo, userNo);
+    const deptNo = await resolveInventoryDepartment(userNo, employee, inventory.dept_no);
 
     let closed;
     try {
@@ -83,13 +121,13 @@ exports.CloseInventory = async (userNo, inventoryNumber, body) => {
 
     const summary = { inventory_no: inventoryNo, sheet_sta: 1, result, fail_count: rows.length };
     const { month, year, updated_at } = closed;
-    const employeeName = employee.emp_name?.trim() || userNo;
+    const employeeName = employee?.emp_name?.trim() || userNo;
     const wecomNotified = await notifyInventoryClosed({
         ...summary,
         month,
         year,
         updated_at,
-        dept_name: employee.dept_name?.trim() || deptNo,
+        dept_name: inventory.dept_name?.trim() || deptNo,
         emp_name: employeeName,
         performer_name: employeeName,
         lack_count: rows.filter(row => row.status === 'lack').length,
@@ -215,21 +253,17 @@ exports.ConfirmInventory = async (userNo, inventoryNumber) => {
     if (!/^\d+$/.test(inventoryNumber) || inventoryNo < 1 || inventoryNo > 2147483647) {
         throw ApiError.BadRequest('inventory_no không hợp lệ');
     }
-    // kiểm tra người xác nhận có cùng phòng ban với phiếu kiểm kê hay không
     const employee = await AuthRepository.getEmployee(userNo);
-    const deptNo = employee?.dept_no?.trim();
-    if (!deptNo) throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
-    const checkDept = await InventoryRepository.CheckInventoryDept({ userNo, inventoryNo, deptNo });
-    if (!checkDept) throw ApiError.Forbidden('Bạn không có quyền xác nhận phiếu kiểm kê này');
-    // xác nhận phiếu kiểm kê
+    const inventory = await getInventoryDepartment(inventoryNo, userNo);
+    const deptNo = await resolveInventoryDepartment(userNo, employee, inventory.dept_no);
     const updated = await InventoryRepository.ConfirmDeptInventorySheet_sta3({ userNo, inventoryNo, deptNo });
     if (!updated) throw ApiError.Conflict('Phiếu không còn chờ bộ phận xác nhận (sheet_sta = 2)');
     const summary = { inventory_no: inventoryNo, sheet_sta: 3 };
     const wecomNotified = await notifyInventoryClosed({
         ...summary,
         ...updated,
-        dept_name: employee.dept_name?.trim() || deptNo,
-        performer_name: employee.emp_name?.trim() || userNo
+        dept_name: inventory.dept_name?.trim() || deptNo,
+        performer_name: employee?.emp_name?.trim() || userNo
     });
     return { ...summary, wecom_notified: wecomNotified };
 };
@@ -243,17 +277,9 @@ exports.GetPendingDepartmentInventory = async (userNo, inventoryNumber, requeste
     }
 
     const employee = await AuthRepository.getEmployee(userNo);
-    const deptNo = employee?.dept_no?.trim();
-    if (!deptNo) throw ApiError.Forbidden('Tài khoản chưa có phòng ban');
-
-    if (deptNo.toUpperCase() !== 'DO0005' || requestedDept === undefined) {
-        return InventoryRepository.GetPendingDepartmentInventory(inventoryNo, deptNo);
-    }
-
-    if (typeof requestedDept !== 'string' || !requestedDept.trim() || requestedDept.trim().length > 20) {
-        throw ApiError.BadRequest('dept_no không hợp lệ');
-    }
-    return InventoryRepository.GetPendingDepartmentInventory(inventoryNo, requestedDept.trim());
+    const inventory = await getInventoryDepartment(inventoryNo);
+    const deptNo = await resolveInventoryDepartment(userNo, employee, requestedDept ?? inventory.dept_no, true);
+    return InventoryRepository.GetPendingDepartmentInventory(inventoryNo, deptNo);
 };
 
 // Lấy danh sách và đếm toàn bộ phiếu bộ phận đã xác nhận.
