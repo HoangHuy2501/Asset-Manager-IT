@@ -285,17 +285,18 @@ class InventoryRepository {
             `);
         return { inventory: result.recordsets[0][0], devices: result.recordsets[1] };
     }
-    // kiểm tra bộ phận có trùng với phiếu kiểm kê hay không
-    async CheckInventoryDept({ userNo, inventoryNo, deptNo }) {
+    // Lấy phòng ban của phiếu và giới hạn theo người tạo nếu cần kiểm tra quyền ghi.
+    async GetInventoryDepartment(inventoryNo, owner = null) {
         const pool = await getPool();
         const result = await pool.request()
-            .input('user_no', sql.VarChar, userNo)
             .input('inventory_no', sql.Int, inventoryNo)
-            .input('dept_no', sql.VarChar, deptNo)
+            .input('owner', sql.VarChar(20), owner)
             .query(`
-                SELECT 1
+                SELECT i.dept_no, d.dept_name
                 FROM dbo.asm_inventory AS i
-                WHERE i.inventory_no = @inventory_no AND i.dept_no = @dept_no and user_no = @user_no;
+                LEFT JOIN dbo.bas_dept AS d ON d.dept_no = i.dept_no
+                WHERE i.inventory_no = @inventory_no
+                  AND (@owner IS NULL OR i.user_no = @owner);
             `);
         return result.recordset[0];
     }
