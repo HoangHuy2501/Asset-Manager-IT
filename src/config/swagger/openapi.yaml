@@ -433,6 +433,93 @@ paths:
           description: Cấu hình xác thực JWT chưa hợp lệ.
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/warehouse/list/status13:
+    get:
+      operationId: getWarehouseStockInDevices
+      tags: [Warehouse IT]
+      summary: Lấy danh sách thiết bị trạng thái 13
+      description: Trả tất cả thiết bị có mã bắt đầu bằng 915 hoặc IT0, sắp xếp theo mã tăng dần.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách thiết bị có thể nhập kho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string}
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [equ_no, equ_name]
+                      properties:
+                        equ_no: {type: string, example: '91503866'}
+                        equ_name: {type: string, nullable: true}
+        '401':
+          description: Thiếu Bearer token hoặc phiên đăng nhập không hợp lệ.
+        '503':
+          description: Cấu hình xác thực JWT chưa hợp lệ.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/warehouse/stock-in:
+    post:
+      operationId: stockInWarehouseDevice
+      tags: [Warehouse IT]
+      summary: Nhập kho thiết bị
+      description: |
+        Chỉ IT DO0005 được nhập kho. Thiết bị phải có trạng thái 13
+        và mã bắt đầu bằng 915 hoặc IT0. Chuyển thiết bị sang trạng thái 12
+        và ghi stock_in trong cùng giao dịch. Log lấy người thực hiện từ
+        Bearer token và lấy phòng ban từ thiết bị.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [equ_no]
+              properties:
+                equ_no: {type: string, example: '91503866'}
+                rem: {type: string, nullable: true, example: Nhập lại thiết bị vào kho IT}
+      responses:
+        '200':
+          description: Thiết bị đã nhập kho và lịch sử đã được lưu.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string}
+                  data:
+                    type: object
+                    required: [equ_no, equ_status, log_id]
+                    properties:
+                      equ_no: {type: string, example: '91503866'}
+                      equ_status: {type: integer, enum: [12]}
+                      log_id: {type: integer, example: 42}
+        '400':
+          description: Mã thiết bị hoặc ghi chú không hợp lệ.
+        '403':
+          description: Chỉ bộ phận IT DO0005 được nhập kho.
+        '404':
+          description: Không tìm thấy thiết bị.
+        '409':
+          description: Thiết bị không còn ở trạng thái 13 hoặc thông tin để ghi lịch sử kho không hợp lệ.
+        '401':
+          description: Thiếu Bearer token hoặc phiên đăng nhập không hợp lệ.
+        '503':
+          description: Cấu hình xác thực JWT chưa hợp lệ.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/warehouse/count:
     get:
       operationId: getWarehouseITDashboardCount

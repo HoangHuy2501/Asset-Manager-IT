@@ -1,4 +1,4 @@
-const ApiError = require('../../utils/ApiError');
+const WarehouseITService = require('./Warehousing.service');
 const ApiSuccess = require('../../utils/ApiSuccess');
 const WarehouseITRepository = require('./Warehousing.repository')
 
@@ -20,3 +20,15 @@ exports.DashboardWarehouseITCount = async (req, res, next) => {
         return next(error)
     }
 }
+
+// Trả danh sách thiết bị đang hoạt động có thể chọn nhập kho.
+exports.GetStockInDevices = async (req, res) => {
+    const devices = await WarehouseITRepository.ListStockInDevices();
+    return res.json(ApiSuccess.getSelect('Danh sách thiết bị có thể nhập kho', devices));
+};
+
+// Nhập kho một thiết bị bằng tài khoản IT đang đăng nhập.
+exports.StockInDevice = async (req, res) => {
+    const data = await WarehouseITService.StockInDevice(req.user.user_no, req.body);
+    return res.json(ApiSuccess.updated('Đã nhập kho thiết bị', data));
+};
