@@ -14,5 +14,29 @@ class WarehouseingITRepository {
             `);
         return result.recordset[0];
     }
+    // đếm các thiết bị trạng thái 12, nhập hôm nay và xuất hôm nay
+    async DashboardWarehouseCount() {
+        const pool = await getPool();
+        const result = await pool.request()
+            .query(`
+                DECLARE @Today DATE = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE);
+                DECLARE @StartOfToday DATETIMEOFFSET(3) = TODATETIMEOFFSET(CAST(@Today AS DATETIME2(3)), '+07:00');
+                DECLARE @StartOfTomorrow DATETIMEOFFSET(3) = DATEADD(DAY, 1, @StartOfToday);
+                SELECT warehouse.total_in_stock,  logs.total_stock_in,   logs.total_stock_out
+                FROM (
+                    SELECT COUNT(*) AS total_in_stock
+                    FROM dbo.eqm_bas
+                    WHERE equ_status = 12
+                ) AS warehouse
+                CROSS JOIN (
+                    SELECT
+                        COUNT(CASE WHEN [status] = 'stock_in' THEN 1 END) AS total_stock_in,
+                        COUNT(CASE WHEN [status] IN ('stock_out', 't8_out') THEN 1 END) AS total_stock_out
+                    FROM dbo.asm_log_warehouseIT
+                    WHERE created_at >= @StartOfToday AND created_at < @StartOfTomorrow
+                ) AS logs;
+            `);
+        return result.recordset[0];
+    }
 }
 module.exports = new WarehouseingITRepository()

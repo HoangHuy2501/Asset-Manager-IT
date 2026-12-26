@@ -11,3 +11,12 @@ exports.GetListDeviceWarehouse = async (req, res, next) => {
         return next(error)
     }
 }
+//  // đếm các thiết bị trạng thái 12, nhập hôm nay và xuất hôm nay
+exports.DashboardWarehouseITCount = async (req, res, next) => {
+    try {
+        const result = await WarehouseITRepository.DashboardWarehouseCount();
+        return res.json(ApiSuccess.getSelect('dashboard count', result));
+    } catch (error) {
+        return next(error)
+    }
+}
