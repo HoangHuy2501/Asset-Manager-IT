@@ -15,6 +15,7 @@ var InventoryRouter = require('./src/routes/Inventory.router')
 var AuthRouter = require('./src/routes/Auth.router')
 var PermissionRouter = require('./src/routes/Permission.router')
 var ExternalRepairsRouter = require('./src/routes/ExternalRepairs.router')
+var WarehouseRouter = require('./src/routes/Warehousing.router')
 // ------------------------------------------------------------------
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -37,6 +38,7 @@ app.use('/api/Igament', IgamentRouter)
 app.use('/api/Department', DepartmentRouter)
 app.use('/api/Inventory', InventoryRouter)
 app.use('/api/external/repairs', ExternalRepairsRouter)
+app.use('/api/warehouse', WarehouseRouter)
 // Start Server
 async function startServer() {
     try {
