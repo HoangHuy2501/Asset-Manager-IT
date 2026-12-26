@@ -95,5 +95,19 @@ class WarehouseingITRepository {
             `);
         return result.recordset[0];
     }
+    // Lấy lịch sử kho kèm tên thiết bị, người thực hiện và phòng ban.
+    async ListWarehouseLogs() {
+        const pool = await getPool();
+        const result = await pool.request().query(`
+            SELECT l.created_at, l.[status], eq.equ_name AS device_name,
+                   l.device_no, emp.emp_name AS user_name, d.dept_name, l.rem
+            FROM dbo.asm_log_warehouseIT AS l
+            LEFT JOIN dbo.eqm_bas AS eq ON eq.equ_no = l.device_no
+            LEFT JOIN dbo.bas_emp AS emp ON emp.emp_no = l.user_no
+            LEFT JOIN dbo.bas_dept AS d ON d.dept_no = l.dept_no
+            ORDER BY l.created_at DESC, l.id DESC;
+        `);
+        return result.recordset;
+    }
 }
 module.exports = new WarehouseingITRepository()
