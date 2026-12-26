@@ -520,6 +520,44 @@ paths:
           description: Cấu hình xác thực JWT chưa hợp lệ.
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/warehouse/logs:
+    get:
+      operationId: listWarehouseITLogs
+      tags: [Warehouse IT]
+      summary: Lấy lịch sử nhập xuất kho IT
+      description: Trả các giao dịch từ mới đến cũ. Phòng ban lấy theo mã đã lưu trong log.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách lịch sử hoặc mảng rỗng khi chưa có giao dịch.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Lịch sử nhập xuất kho IT}
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [created_at, status, device_name, device_no, user_name, dept_name, rem]
+                      properties:
+                        created_at: {type: string, format: date-time}
+                        status: {type: string, enum: [stock_in, stock_out, t8_out]}
+                        device_name: {type: string, nullable: true}
+                        device_no: {type: string, example: '91503866'}
+                        user_name: {type: string, nullable: true}
+                        dept_name: {type: string, nullable: true}
+                        rem: {type: string, nullable: true, description: Lý do hoặc ghi chú giao dịch.}
+        '401':
+          description: Thiếu Bearer token hoặc phiên đăng nhập không hợp lệ.
+        '503':
+          description: Cấu hình xác thực JWT chưa hợp lệ.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/warehouse/count:
     get:
       operationId: getWarehouseITDashboardCount
