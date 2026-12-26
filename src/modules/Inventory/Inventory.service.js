@@ -297,3 +297,48 @@ exports.ConfirmAccountingInventory = async (userNo, inventoryNumber) => {
     });
     return { ...summary, wecom_notified: wecomNotified };
 };
+
+// Chuẩn hóa mã tài khoản hoặc phòng ban theo độ dài cột.
+function assignmentCode(value, field) {
+    if (typeof value !== 'string' || !value.trim() || value.trim().length > 20) {
+        throw ApiError.BadRequest(`${field} không hợp lệ`);
+    }
+    return value.trim();
+}
+
+// Kiểm tra quyền IT và tạo phân công cho tài khoản.
+exports.CreateDepartmentAssignment = async (actor, body) => {
+    await requireIT(actor);
+    const userNo = assignmentCode(body?.user_no, 'user_no');
+    const deptNo = assignmentCode(body?.dept_no, 'dept_no');
+    try {
+        return await InventoryRepository.CreateDepartmentAssignment(userNo, deptNo);
+    } catch (error) {
+        if (error.number === 2601 || error.number === 2627) {
+            throw ApiError.Conflict('Tài khoản đã được gán phòng ban này');
+        }
+        if (error.number === 547) throw ApiError.BadRequest('Tài khoản hoặc phòng ban không tồn tại');
+        throw error;
+    }
+};
+
+// Kiểm tra quyền IT và xóa phân công theo khóa chính.
+exports.DeleteDepartmentAssignment = async (actor, value) => {
+    await requireIT(actor);
+    const id = Number(value);
+    if (!/^\d+$/.test(value) || id < 1 || id > 2147483647) {
+        throw ApiError.BadRequest('ID phân công không hợp lệ');
+    }
+    if (!await InventoryRepository.DeleteDepartmentAssignment(id)) {
+        throw ApiError.NotFound('Không tìm thấy phân công kiểm kê');
+    }
+};
+
+// Người dùng xem phân công của mình, IT có thể tra cứu tài khoản khác.
+exports.ListDepartmentAssignments = async (actor, target) => {
+    const userNo = assignmentCode(target, 'user_no');
+    if (actor !== userNo && !await AuthRepository.isIT(actor)) {
+        throw ApiError.Forbidden('Bạn chỉ được xem phân công kiểm kê của mình');
+    }
+    return InventoryRepository.ListDepartmentAssignments(userNo);
+};
