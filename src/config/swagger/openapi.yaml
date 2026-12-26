@@ -583,15 +583,14 @@ paths:
         trước nếu tháng được chọn chưa có phiếu T8. Trạng thái kiểm kê được
         tra theo phòng ban và kỳ được chọn. Nếu thiếu tháng hoặc năm, dùng
         tháng và năm hiện tại theo SQL Server.
-        Phòng ban của tài khoản được tra từ hồ sơ nhân viên hiện tại.
+        Có thể xem phòng ban chính hoặc được phân công kiểm kê. IT có thể xem các phòng ban khác.
       security:
         - bearerAuth: []
       parameters:
         - in: query
           name: dept_no
           description: |
-            Chỉ dùng cho tài khoản IT (DO0005). Nếu IT bỏ qua, API trả danh sách rỗng.
-            Tài khoản ngoài IT luôn truy vấn phòng ban của mình, kể cả khi gửi dept_no.
+            Mã phòng ban cần xem. Nếu bỏ qua, dùng phòng ban chính.
           schema: {type: string, example: DO0062}
         - in: query
           name: month
@@ -641,18 +640,20 @@ paths:
               example: {success: false, message: 'Tài khoản chưa có phòng ban'}
         '503':
           $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '400':
+          description: dept_no không hợp lệ.
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/Inventory/create:
     post:
       operationId: createInventory
       tags: [Inventory]
-      summary: Tạo phiếu kiểm kê cho phòng ban của người đăng nhập
+      summary: Tạo phiếu kiểm kê cho phòng ban được phép
       description: |
-        Backend lấy mã người tạo từ phiên đăng nhập và mã phòng ban từ hồ sơ
-        nhân viên hiện tại. Kỳ kiểm kê lấy theo tháng và năm hiện tại của SQL Server.
+        Backend lấy người tạo từ phiên đăng nhập. Có thể chọn phòng ban chính hoặc được phân công.
+        Nếu bỏ qua dept_no thì dùng phòng ban chính. Kỳ lấy theo tháng và năm hiện tại của SQL Server.
         Mỗi phòng ban có một phiếu trong mỗi kỳ.
-        Backend đọc total_device và notes. Các trường khác trong body được bỏ qua.
+        Backend đọc total_device, notes và dept_no. Các trường khác trong body được bỏ qua.
         SQL Server sinh inventory_no và khởi tạo sheet_sta = 0, status = waiting.
       security:
         - bearerAuth: []
@@ -664,6 +665,7 @@ paths:
               type: object
               required: [total_device]
               properties:
+                dept_no: {type: string, minLength: 1, maxLength: 20, example: DO0062}
                 total_device: {type: integer, minimum: 0, maximum: 2147483647, example: 25}
                 notes: {type: string, nullable: true, example: Kiểm kê cuối tháng}
       responses:
@@ -744,7 +746,7 @@ paths:
       tags: [Inventory]
       summary: Chốt phiếu kiểm kê và gửi thông báo WeCom
       description: |
-        Người tạo phiếu phải đăng nhập và vẫn thuộc phòng ban của phiếu.
+        Chỉ người tạo được chốt phiếu. Phòng ban của phiếu phải là phòng ban chính hoặc được phân công.
         Chỉ chốt khi sheet_sta bằng 0. Cả pass và fail đều chuyển sheet_sta sang 1.
         Dòng lỗi và trạng thái phiếu được ghi trong cùng giao dịch.
         Nếu WeCom chưa cấu hình hoặc gửi lỗi, phiếu vẫn được lưu và wecom_notified là false.
@@ -1068,8 +1070,8 @@ paths:
       summary: Danh sách thiết bị thiếu hoặc thừa chờ bộ phận xác nhận
       description: |
         Trả dòng thiếu hoặc thừa có mã bắt đầu bằng 915 hoặc IT0 của phiếu có sheet_sta = 2.
-        Tài khoản ngoài IT dùng phòng ban hiện tại. IT có thể gửi dept_no
-        để xem phòng ban khác. Nếu IT bỏ qua dept_no, dùng phòng ban của IT.
+        Nếu bỏ qua dept_no, dùng phòng ban trên phiếu. Kiểm tra quyền theo phòng ban chính hoặc phân công.
+        IT có thể xem phòng ban khác.
       security:
         - bearerAuth: []
       parameters:
@@ -1079,7 +1081,7 @@ paths:
           schema: {type: integer, minimum: 1, maximum: 2147483647, example: 42}
         - in: query
           name: dept_no
-          description: Mã phòng ban của phiếu. Chỉ dùng tham số này cho tài khoản IT.
+          description: Mã phòng ban của phiếu, nếu cần chỉ định.
           schema: {type: string, minLength: 1, maxLength: 20, example: DO0062}
       responses:
         '200':
@@ -1118,6 +1120,8 @@ paths:
           description: Tài khoản chưa có phòng ban.
         '503':
           $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '404':
+          description: Không tìm thấy phiếu kiểm kê.
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/Inventory/dept/confirmed:
@@ -1175,7 +1179,7 @@ paths:
       tags: [Inventory]
       summary: Bộ phận xác nhận phiếu sau khi IT hoàn thành kiểm tra
       description: |
-        Người gọi phải là người tạo phiếu và đang thuộc phòng ban của phiếu.
+        Chỉ người tạo được xác nhận. Phòng ban của phiếu phải là phòng ban chính hoặc được phân công.
         API chuyển sheet_sta từ 2 sang 3 và xóa các dòng thiếu hoặc thừa của phiếu trong cùng giao dịch.
         WeCom được gửi sau khi lưu. Nếu gửi thất bại, wecom_notified là false.
       security:
