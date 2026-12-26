@@ -29,10 +29,6 @@ router.put('/dept/confirm/:inventory_no', authenticate, asyncHandler(InventoryCo
 
 router.put('/accounting/confirm/:inventory_no', authenticate, asyncHandler(InventoryController.ConfirmAccountingInventory));
 
-router.post('/dept-assignments', authenticate, asyncHandler(InventoryController.CreateDepartmentAssignment));
-router.delete('/dept-assignments/:id', authenticate, asyncHandler(InventoryController.DeleteDepartmentAssignment));
-router.get('/dept-assignments/user/:user_no', authenticate, asyncHandler(InventoryController.ListDepartmentAssignments));
-
 router.use((error, req, res, next) => {
     if (res.headersSent || !(error instanceof ApiError)) return next(error);
     return res.status(error.status).json({ success: false, message: error.message });
