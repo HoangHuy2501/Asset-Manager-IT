@@ -93,3 +93,22 @@ exports.ConfirmAccountingInventory = async (req, res) => {
     const data = await InventoryService.ConfirmAccountingInventory(req.user.user_no, req.params.inventory_no);
     return res.json(ApiSuccess.updated('Kế toán đã hoàn thành kiểm kê', data));
 };
+
+// Thêm một phòng ban kiểm kê cho tài khoản.
+exports.CreateDepartmentAssignment = async (req, res) => {
+    const data = await InventoryService.CreateDepartmentAssignment(req.user.user_no, req.body);
+    return res.status(201).json(ApiSuccess.created('Đã gán phòng ban kiểm kê', data));
+};
+
+// Xóa một phân công kiểm kê theo ID.
+exports.DeleteDepartmentAssignment = async (req, res) => {
+    await InventoryService.DeleteDepartmentAssignment(req.user.user_no, req.params.id);
+    return res.json(ApiSuccess.deleted('Đã xóa phân công kiểm kê'));
+};
+
+// Trả các phòng ban kiểm kê đã gán cho tài khoản.
+exports.ListDepartmentAssignments = async (req, res) => {
+    const data = await InventoryService.ListDepartmentAssignments(req.user.user_no, req.params.user_no);
+    res.set('Cache-Control', 'no-store');
+    return res.json(ApiSuccess.getSelect('Danh sách phòng ban kiểm kê', data));
+};
