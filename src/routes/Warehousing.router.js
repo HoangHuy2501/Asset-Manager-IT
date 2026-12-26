@@ -9,6 +9,7 @@ const WarehousingController = require('../modules/WarehousingIT/Warehousing.cont
 router.get('/list/status12', authenticate, asyncHandler(WarehousingController.GetListDeviceWarehouse));
 router.get('/count', authenticate, asyncHandler(WarehousingController.DashboardWarehouseITCount))
 router.get('/list/status13', authenticate, asyncHandler(WarehousingController.GetStockInDevices));
+router.get('/logs', authenticate, asyncHandler(WarehousingController.GetWarehouseLogs));
 router.post('/stock-in', authenticate, asyncHandler(WarehousingController.StockInDevice), (error, req, res, next) => {
     if (res.headersSent || !(error instanceof ApiError)) return next(error);
     return res.status(error.status).json({ success: false, message: error.message });
