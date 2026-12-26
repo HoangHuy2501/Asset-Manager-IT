@@ -35,7 +35,7 @@ exports.StockInDevice = async (req, res) => {
 
 // Trả lịch sử nhập và xuất kho IT.
 exports.GetWarehouseLogs = async (req, res) => {
-    const logs = await WarehouseITRepository.ListWarehouseLogs();
+    const { data, pagination } = await WarehouseITService.ListWarehouseLogs(req.query);
     res.set('Cache-Control', 'no-store');
-    return res.json(ApiSuccess.getSelect('Lịch sử nhập xuất kho IT', logs));
+    return res.json({ ...ApiSuccess.getSelect('Lịch sử nhập xuất kho IT', data), pagination });
 };

@@ -96,18 +96,42 @@ class WarehouseingITRepository {
         return result.recordset[0];
     }
     // Lấy lịch sử kho kèm tên thiết bị, người thực hiện và phòng ban.
-    async ListWarehouseLogs() {
+    async ListWarehouseLogs({ start, end, offset, size }) {
         const pool = await getPool();
-        const result = await pool.request().query(`
+        const request = pool.request()
+            .input('offset', sql.BigInt, offset)
+            .input('size', sql.Int, size);
+        const filters = [];
+        if (start) {
+            request.input('start', sql.DateTimeOffset(3), start);
+            filters.push('created_at >= @start');
+        }
+        if (end) {
+            request.input('endExclusive', sql.DateTimeOffset(3), end);
+            filters.push('created_at < @endExclusive');
+        }
+        const where = filters.length ? 'WHERE ' + filters.join(' AND ') : '';
+        const { recordsets } = await request.query(`
+            SELECT COUNT_BIG(*) AS totalItems
+            FROM dbo.asm_log_warehouseIT ${where};
+
+            WITH page_ids AS (
+                SELECT id, created_at
+                FROM dbo.asm_log_warehouseIT
+                ${where}
+                ORDER BY created_at DESC, id DESC
+                OFFSET @offset ROWS FETCH NEXT @size ROWS ONLY
+            )
             SELECT l.created_at, l.[status], eq.equ_name AS device_name,
                    l.device_no, emp.emp_name AS user_name, d.dept_name, l.rem
-            FROM dbo.asm_log_warehouseIT AS l
+            FROM page_ids AS p
+            JOIN dbo.asm_log_warehouseIT AS l ON l.id = p.id
             LEFT JOIN dbo.eqm_bas AS eq ON eq.equ_no = l.device_no
             LEFT JOIN dbo.bas_emp AS emp ON emp.emp_no = l.user_no
             LEFT JOIN dbo.bas_dept AS d ON d.dept_no = l.dept_no
-            ORDER BY l.created_at DESC, l.id DESC;
+            ORDER BY p.created_at DESC, p.id DESC;
         `);
-        return result.recordset;
+        return { data: recordsets[1], totalItems: Number(recordsets[0][0].totalItems) };
     }
 }
 module.exports = new WarehouseingITRepository()
