@@ -417,45 +417,5 @@ class InventoryRepository {
             `);
         return result.recordset[0];
     }
-    // Tạo một bản ghi phân công và trả dữ liệu vừa ghi.
-    async CreateDepartmentAssignment(userNo, deptNo) {
-        const pool = await getPool();
-        const result = await pool.request()
-            .input('user_no', sql.VarChar(20), userNo)
-            .input('dept_no', sql.VarChar(20), deptNo)
-            .query(`
-                INSERT INTO dbo.asm_dept_inventory (user_no, dept_no)
-                OUTPUT inserted.id, inserted.user_no, inserted.dept_no, inserted.created_at
-                VALUES (@user_no, @dept_no);
-            `);
-        return result.recordset[0];
-    }
-
-    // Xóa đúng bản ghi có ID được yêu cầu.
-    async DeleteDepartmentAssignment(id) {
-        const pool = await getPool();
-        const result = await pool.request()
-            .input('id', sql.Int, id)
-            .query(`
-                DELETE FROM dbo.asm_dept_inventory WHERE id = @id;
-                SELECT @@ROWCOUNT AS deleted;
-            `);
-        return result.recordset[0].deleted === 1;
-    }
-
-    // Lấy toàn bộ phòng ban kiểm kê đã gán cho tài khoản.
-    async ListDepartmentAssignments(userNo) {
-        const pool = await getPool();
-        const result = await pool.request()
-            .input('user_no', sql.VarChar(20), userNo)
-            .query(`
-                SELECT a.id, a.user_no, a.dept_no, d.dept_name, a.created_at
-                FROM dbo.asm_dept_inventory AS a
-                INNER JOIN dbo.bas_dept AS d ON d.dept_no = a.dept_no
-                WHERE a.user_no = @user_no
-                ORDER BY a.id;
-            `);
-        return result.recordset;
-    }
 }
 module.exports = new InventoryRepository();
