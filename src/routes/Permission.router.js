@@ -15,6 +15,7 @@ router.use(authenticate, wrap(async (req, res, next) => {
     next();
 }));
 
+router.get('/dept-assignments/user/:user_no', wrap(controller.ListDepartmentAssignmentsByUser));
 router.post('/dept-assignments', wrap(controller.CreateDepartmentAssignment));
 router.delete('/dept-assignments/:id', wrap(controller.DeleteDepartmentAssignment));
 

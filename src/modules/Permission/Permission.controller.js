@@ -31,11 +31,17 @@ exports.DeleteDepartmentAssignment = async (req, res) => {
 };
 
 // Trả phòng ban chính và các phòng ban kiểm kê đã gán cho tài khoản.
-exports.ListDepartmentAssignments = async (req, res) => {
-    const { primaryDepartment, assignments } = await service.ListDepartmentAssignments(req.user.user_no);
+async function sendDepartmentAssignments(res, userNo) {
+    const { primaryDepartment, assignments } = await service.ListDepartmentAssignments(userNo);
     res.set('Cache-Control', 'no-store');
     return res.json({
         ...success.getSelect('Danh sách phòng ban kiểm kê', assignments),
         primary_department: primaryDepartment
     });
-};
+}
+
+// Trả phân công của tài khoản trong phiên đăng nhập.
+exports.ListDepartmentAssignments = (req, res) => sendDepartmentAssignments(res, req.user.user_no);
+
+// Tra cứu phân công của tài khoản được IT chọn.
+exports.ListDepartmentAssignmentsByUser = (req, res) => sendDepartmentAssignments(res, req.params.user_no);

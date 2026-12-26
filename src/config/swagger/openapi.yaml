@@ -1352,6 +1352,32 @@ paths:
           $ref: '#/components/responses/InternalServerError'
         '409':
           description: Tài khoản đã được gán phòng ban này.
+  /api/Permission/dept-assignments/user/{user_no}:
+    get:
+      operationId: listInventoryDepartmentAssignmentsByUser
+      tags: [Permission]
+      summary: IT tra cứu phòng ban kiểm kê theo tài khoản
+      description: Chỉ IT DO0005 được gọi. Trả phòng ban chính và danh sách phòng ban được phân công của user_no trong URL.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: user_no
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 20, example: '10224'}
+      responses:
+        '200':
+          $ref: '#/paths/~1api~1Permission~1dept-assignments/get/responses/200'
+        '400':
+          description: user_no không hợp lệ.
+        '401':
+          $ref: '#/components/responses/EmployeeUnauthorized'
+        '403':
+          description: Chỉ bộ phận IT DO0005 được tra cứu theo tài khoản.
+        '503':
+          $ref: '#/components/responses/EmployeeAuthUnavailable'
+        '500':
+          description: Lỗi máy chủ.
   /api/Permission/dept-assignments/{id}:
     delete:
       operationId: deleteInventoryDepartmentAssignment
