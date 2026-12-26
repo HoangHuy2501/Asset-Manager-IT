@@ -368,6 +368,8 @@ paths:
         Lọc eqm_bas theo equ_status = 12 và mã bắt đầu bằng 915 hoặc IT0.
         Trả dòng đầu tiên theo thứ tự equ_no tăng dần.
         Nếu không có dòng phù hợp, phản hồi 200 chỉ có success và message.
+      security:
+        - bearerAuth: []
       responses:
         '200':
           description: Kết quả tra cứu thiết bị kho IT.
@@ -425,6 +427,50 @@ paths:
                       rem: null
                 empty:
                   value: {success: true, message: list device for warehouse}
+        '401':
+          description: Thiếu Bearer token hoặc phiên đăng nhập không hợp lệ.
+        '503':
+          description: Cấu hình xác thực JWT chưa hợp lệ.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/warehouse/count:
+    get:
+      operationId: getWarehouseITDashboardCount
+      tags: [Warehouse IT]
+      summary: Tổng số thiết bị trong kho và lượt nhập xuất hôm nay
+      description: |
+        total_in_stock đếm toàn bộ dòng eqm_bas có equ_status = 12.
+        total_stock_in và total_stock_out đếm giao dịch theo created_at
+        từ 00:00 hôm nay đến trước 00:00 ngày mai theo giờ Việt Nam (UTC+07:00).
+        total_stock_in đếm stock_in. total_stock_out đếm stock_out và t8_out.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Tổng tồn kho và số lượt nhập xuất trong ngày.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, enum: [dashboard count]}
+                  data:
+                    type: object
+                    required: [total_in_stock, total_stock_in, total_stock_out]
+                    properties:
+                      total_in_stock: {type: integer, minimum: 0, example: 45}
+                      total_stock_in: {type: integer, minimum: 0, example: 3}
+                      total_stock_out: {type: integer, minimum: 0, example: 2}
+              example:
+                success: true
+                message: dashboard count
+                data: {total_in_stock: 45, total_stock_in: 3, total_stock_out: 2}
+        '401':
+          description: Thiếu Bearer token hoặc phiên đăng nhập không hợp lệ.
+        '503':
+          description: Cấu hình xác thực JWT chưa hợp lệ.
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/external/repairs/dashboard/count:
