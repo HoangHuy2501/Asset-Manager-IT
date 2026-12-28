@@ -12,7 +12,7 @@ class WarehouseingITRepository {
                 from eqm_bas 
                 where left(equ_no,3) in ('915','IT0') and equ_status=12 ORDER BY equ_no ASC;
             `);
-        return result.recordset[0];
+        return result.recordset;
     }
     // đếm các thiết bị trạng thái 12, nhập hôm nay và xuất hôm nay
     async DashboardWarehouseCount() {
@@ -26,7 +26,7 @@ class WarehouseingITRepository {
                 FROM (
                     SELECT COUNT(*) AS total_in_stock
                     FROM dbo.eqm_bas
-                    WHERE equ_status = 12
+                    WHERE equ_status = 12 and left(equ_no,3) in ('915','IT0')
                 ) AS warehouse
                 CROSS JOIN (
                     SELECT
@@ -94,6 +94,15 @@ class WarehouseingITRepository {
                 END CATCH;
             `);
         return result.recordset[0];
+    }
+    // lấy dữ liệu lịch sử của xuất kho trạng thái 12 hoặc xuất t8 và nhập kho
+    async HistoryStockDevice() {
+        const pool = await getPool();
+        const result = await pool.request().query(`
+            select * from asm_log_warehouseIT
+            ORDER BY created_at DESC
+        `);
+        return result.recordset
     }
 }
 module.exports = new WarehouseingITRepository()
