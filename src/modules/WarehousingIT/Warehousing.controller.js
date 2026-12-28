@@ -39,3 +39,13 @@ exports.GetWarehouseLogs = async (req, res) => {
     res.set('Cache-Control', 'no-store');
     return res.json({ ...ApiSuccess.getSelect('Lịch sử nhập xuất kho IT', data), pagination });
 };
+
+// trả dữ liệu Xu hướng cấp lại bộ phận theo tháng
+exports.ReissuanceTrendByMonth = async (req, res, nex) => {
+    try {
+        const data = await WarehouseITService.ReissuanceTrendByMonth();
+        return res.json(ApiSuccess.updated('Xu hướng cấp lại bộ phận theo tháng', data));
+    } catch (error) {
+        return next(error)
+    }
+}

@@ -133,5 +133,23 @@ class WarehouseingITRepository {
         `);
         return { data: recordsets[1], totalItems: Number(recordsets[0][0].totalItems) };
     }
+    // lấy dữ liệu xu hướng cập nhật theo tháng 
+    async ReissuanceTrendByMonth() {
+        const pool = await getPool();
+        const result = await pool.request().query(`
+            SELECT  MONTH(m.date_month) AS [month], YEAR(m.date_month) AS [year], COUNT(l.id) AS total
+            FROM (VALUES (5),(4),(3),(2),(1),(0)) v(n)
+            CROSS APPLY (
+                SELECT DATEADD(MONTH, -v.n, GETDATE()) AS date_month
+            ) m
+            LEFT JOIN asm_log_warehouseIT l
+                ON MONTH(l.created_at) = MONTH(m.date_month)
+                AND YEAR(l.created_at) = YEAR(m.date_month)
+                AND l.status IN ('stock_out', 't8_out')
+            GROUP BY m.date_month
+            ORDER BY m.date_month;
+        `);
+        return result.recordset;
+    }
 }
 module.exports = new WarehouseingITRepository()
