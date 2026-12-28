@@ -588,6 +588,44 @@ paths:
           description: Cấu hình xác thực JWT chưa hợp lệ.
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/warehouse/ReissuanceTrendByMonth:
+    get:
+      operationId: getWarehouseReissuanceTrendByMonth
+      tags: [Warehouse IT]
+      summary: Xu hướng cấp lại bộ phận theo tháng
+      description: |
+        Đếm lượt stock_out và t8_out trong 6 tháng, gồm tháng hiện tại theo
+        ngày của SQL Server. Trả từ tháng cũ đến tháng mới, tháng trống trả 0.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Sáu tháng dữ liệu xu hướng.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Xu hướng cấp lại bộ phận theo tháng}
+                  data:
+                    type: array
+                    minItems: 6
+                    maxItems: 6
+                    items:
+                      type: object
+                      required: [month, year, total]
+                      properties:
+                        month: {type: integer, minimum: 1, maximum: 12, example: 12}
+                        year: {type: integer, example: 2026}
+                        total: {type: integer, minimum: 0, example: 4}
+        '401':
+          description: Thiếu Bearer token hoặc phiên đăng nhập không hợp lệ.
+        '503':
+          description: Cấu hình xác thực JWT chưa hợp lệ.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/warehouse/count:
     get:
       operationId: getWarehouseITDashboardCount
