@@ -41,7 +41,7 @@ exports.GetWarehouseLogs = async (req, res) => {
 };
 
 // trả dữ liệu Xu hướng cấp lại bộ phận theo tháng
-exports.ReissuanceTrendByMonth = async (req, res, nex) => {
+exports.ReissuanceTrendByMonth = async (req, res, next) => {
     try {
         const data = await WarehouseITService.ReissuanceTrendByMonth();
         return res.json(ApiSuccess.updated('Xu hướng cấp lại bộ phận theo tháng', data));
