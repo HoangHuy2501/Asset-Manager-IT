@@ -520,6 +520,64 @@ paths:
           description: Cấu hình xác thực JWT chưa hợp lệ.
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/warehouse/logs:
+    get:
+      operationId: getWarehouseITStockHistory
+      tags: [Warehouse IT]
+      summary: Lấy lịch sử nhập xuất kho IT theo trang
+      description: Sắp xếp từ mới đến cũ theo created_at, rồi theo id giảm dần.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema: {type: integer, minimum: 1, default: 1}
+        - in: query
+          name: pageSize
+          description: Số dòng mỗi trang. Giá trị lớn hơn 500 được giới hạn về 500.
+          schema: {type: integer, minimum: 1, default: 20, example: 20}
+      responses:
+        '200':
+          description: Dữ liệu của trang và thông tin phân trang. data rỗng nếu trang không có dòng.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, pagination]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Lịch sử nhập xuất kho IT}
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, device_no, user_no, dept_no, rem, status, created_at]
+                      properties:
+                        id: {type: integer}
+                        device_no: {type: string, example: '91503866'}
+                        user_no: {type: string}
+                        dept_no: {type: string}
+                        rem: {type: string, nullable: true}
+                        status: {type: string, enum: [stock_in, stock_out, t8_out]}
+                        created_at: {type: string, format: date-time}
+                  pagination:
+                    type: object
+                    required: [page, pageSize, totalItems, totalPages, hasNextPage, hasPreviousPage]
+                    properties:
+                      page: {type: integer, minimum: 1}
+                      pageSize: {type: integer, minimum: 1, maximum: 500}
+                      totalItems: {type: integer, minimum: 0}
+                      totalPages: {type: integer, minimum: 0}
+                      hasNextPage: {type: boolean}
+                      hasPreviousPage: {type: boolean}
+        '400':
+          description: page hoặc pageSize không hợp lệ.
+        '401':
+          description: Thiếu Bearer token hoặc phiên đăng nhập không hợp lệ.
+        '503':
+          description: Cấu hình xác thực JWT chưa hợp lệ.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/warehouse/count:
     get:
       operationId: getWarehouseITDashboardCount
