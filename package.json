@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node app.js --ngrok",
     "start:public": "node app.js --ngrok",
+    "start:local": "node app.js",
     "dev": "node --watch app.js",
     "test": "node --test"
   },
