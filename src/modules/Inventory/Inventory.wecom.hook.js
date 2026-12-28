@@ -1,8 +1,7 @@
 const stages = {
     1: '📋 Bộ phận kiểm kê đã kiểm',
     2: '📥 Bộ phận IT đã hoàn thành kiểm tra',
-    3: '✅ Bộ phận kiểm kê đã xác nhận',
-    4: '🏁 Bộ phận kế toán hoàn thành kiểm kê'
+    3: '✅ Bộ phận kiểm kê đã xác nhận · Hoàn thành kiểm kê'
 };
 
 const passDot = '<font color="info">•</font>';
@@ -37,8 +36,7 @@ function formatMessage({
 
     const nextSteps = {
         1: 'Bộ phận IT kiểm tra, xác nhận',
-        2: `Bộ phận kiểm kê (${emp_name}) kiểm tra, xác nhận`,
-        3: 'Bộ phận kế toán kiểm tra, xác nhận hoàn thành'
+        2: `Bộ phận kiểm kê (${emp_name}) kiểm tra, xác nhận`
     };
     if (nextSteps[sheet_sta]) {
         lines.push(`**Bước tiếp theo:** ${nextSteps[sheet_sta]}`);
