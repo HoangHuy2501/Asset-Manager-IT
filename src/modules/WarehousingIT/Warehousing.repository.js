@@ -151,5 +151,13 @@ class WarehouseingITRepository {
         `);
         return result.recordset;
     }
+    // đếm số lượng đã phân bổ
+    async CountAllocate() {
+        const pool = await getPool();
+        const result = await pool.request().query(`
+            select count(*) as allocate from asm_log_warehouseIT where status in ('stock_out','t8_out')
+        `);
+        return result.recordset;
+    }
 }
 module.exports = new WarehouseingITRepository()

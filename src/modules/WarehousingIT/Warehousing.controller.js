@@ -49,3 +49,13 @@ exports.ReissuanceTrendByMonth = async (req, res, next) => {
         return next(error)
     }
 }
+
+// đếm số lượng phân bố status in ('stock_out','t8_out')
+exports.CountAllocate = async (req, res, next) => {
+    try {
+        const data = await WarehouseITRepository.CountAllocate()
+        return res.json(ApiSuccess.updated('Xu hướng cấp lại bộ phận theo tháng', data));
+    } catch (error) {
+        return next(error)
+    }
+}
