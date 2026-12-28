@@ -1,4 +1,5 @@
 const { getPool, sql } = require('../../config/connectData')
+const pagination = require('../../utils/Pagination');
 
 class WarehouseingITRepository {
     // lấy danh sách thiết bị ở trạng thái 12 và của IT(915, IT0)
@@ -95,14 +96,17 @@ class WarehouseingITRepository {
             `);
         return result.recordset[0];
     }
-    // lấy dữ liệu lịch sử của xuất kho trạng thái 12 hoặc xuất t8 và nhập kho
-    async HistoryStockDevice() {
-        const pool = await getPool();
-        const result = await pool.request().query(`
-            select * from asm_log_warehouseIT
-            ORDER BY created_at DESC
-        `);
-        return result.recordset
+    // Phân trang lịch sử giao dịch từ mới đến cũ, dùng ID để phân định khi trùng thời gian.
+    async HistoryStockDevice(page, pageSize) {
+        return pagination({
+            query: `
+                SELECT id, device_no, user_no, dept_no, rem, [status], created_at
+                FROM dbo.asm_log_warehouseIT
+            `,
+            page,
+            pageSize,
+            orderBy: 'created_at DESC, id DESC'
+        });
     }
 }
 module.exports = new WarehouseingITRepository()
