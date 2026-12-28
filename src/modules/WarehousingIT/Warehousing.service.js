@@ -72,3 +72,6 @@ exports.ListWarehouseLogs = async ({ page, pageSize, from_date, to_date }) => {
         }
     };
 };
+
+// Lấy số lượt cấp lại bộ phận theo tháng.
+exports.ReissuanceTrendByMonth = () => WarehouseITRepository.ReissuanceTrendByMonth();
