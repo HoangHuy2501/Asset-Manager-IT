@@ -26,3 +26,49 @@ exports.StockInDevice = async (userNo, body) => {
         throw error;
     }
 };
+
+function pageNumber(value, fallback, max, field) {
+    if (value === undefined) return fallback;
+    if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || Number(value) > max) {
+        throw ApiError.BadRequest(`${field} phải là số nguyên từ 1 đến ${max}`);
+    }
+    return Number(value);
+}
+
+function localDate(value, field) {
+    if (value === undefined) return null;
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+        && value >= '0001-01-02' && value <= '9999-12-31') {
+        const date = new Date(value + 'T00:00:00Z');
+        if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) {
+            return value;
+        }
+    }
+    throw ApiError.BadRequest(`${field} phải là ngày hợp lệ dạng YYYY-MM-DD`);
+}
+
+exports.ListWarehouseLogs = async ({ page, pageSize, from_date, to_date }) => {
+    const current = pageNumber(page, 1, 2147483647, 'page');
+    const size = pageNumber(pageSize, 20, 100, 'pageSize');
+    const from = localDate(from_date, 'from_date');
+    const to = localDate(to_date, 'to_date');
+    if (from && to && from > to) {
+        throw ApiError.BadRequest('from_date không được sau to_date');
+    }
+
+    // Midnight in Vietnam. The upper bound is exclusive.
+    const start = from && new Date(from + 'T00:00:00+07:00');
+    const end = to && new Date(to + 'T00:00:00+07:00');
+    if (end) end.setUTCDate(end.getUTCDate() + 1);
+    const { data, totalItems } = await WarehouseITRepository.ListWarehouseLogs({
+        start, end, offset: (current - 1) * size, size
+    });
+    const totalPages = Math.ceil(totalItems / size);
+    return {
+        data,
+        pagination: {
+            page: current, pageSize: size, totalItems, totalPages,
+            hasNextPage: current < totalPages, hasPreviousPage: current > 1
+        }
+    };
+};

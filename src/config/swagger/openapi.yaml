@@ -520,6 +520,74 @@ paths:
           description: Cấu hình xác thực JWT chưa hợp lệ.
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/warehouse/logs:
+    get:
+      operationId: listWarehouseITLogs
+      tags: [Warehouse IT]
+      summary: Lấy lịch sử nhập xuất kho IT
+      description: Trả các giao dịch từ mới đến cũ. Phòng ban lấy theo mã đã lưu trong log.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema: {type: integer, minimum: 1, maximum: 2147483647, default: 1}
+        - in: query
+          name: pageSize
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - in: query
+          name: from_date
+          description: Từ đầu ngày theo giờ Việt Nam (YYYY-MM-DD). Bỏ trống để lấy từ trước đó.
+          schema: {type: string, format: date}
+        - in: query
+          name: to_date
+          description: Đến hết ngày theo giờ Việt Nam (YYYY-MM-DD). Bỏ trống để không giới hạn ngày cuối.
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Danh sách lịch sử hoặc mảng rỗng khi chưa có giao dịch.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data, pagination]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Lịch sử nhập xuất kho IT}
+                  pagination:
+                    type: object
+                    required: [page, pageSize, totalItems, totalPages, hasNextPage, hasPreviousPage]
+                    properties:
+                      page: {type: integer, example: 1}
+                      pageSize: {type: integer, example: 20}
+                      totalItems: {type: integer, example: 45}
+                      totalPages: {type: integer, example: 3}
+                      hasNextPage: {type: boolean, example: true}
+                      hasPreviousPage: {type: boolean, example: false}
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [created_at, status, device_name, device_no, user_name, dept_name, rem]
+                      properties:
+                        created_at: {type: string, format: date-time}
+                        status: {type: string, enum: [stock_in, stock_out, t8_out]}
+                        device_name: {type: string, nullable: true}
+                        device_no: {type: string, example: '91503866'}
+                        user_name: {type: string, nullable: true}
+                        dept_name: {type: string, nullable: true}
+                        rem: {type: string, nullable: true, description: Lý do hoặc ghi chú giao dịch.}
+        '400':
+          description: Tham số phân trang hoặc khoảng ngày không hợp lệ.
+          content:
+            application/json:
+              example: {success: false, message: 'from_date không được sau to_date'}
+        '401':
+          description: Thiếu Bearer token hoặc phiên đăng nhập không hợp lệ.
+        '503':
+          description: Cấu hình xác thực JWT chưa hợp lệ.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/warehouse/count:
     get:
       operationId: getWarehouseITDashboardCount
