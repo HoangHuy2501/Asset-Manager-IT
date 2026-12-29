@@ -520,6 +520,63 @@ paths:
           description: Cấu hình xác thực JWT chưa hợp lệ.
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /api/warehouse/stock-out:
+    post:
+      operationId: stockOutWarehouseDevice
+      tags: [Warehouse IT]
+      summary: Xuất thiết bị từ kho IT cho bộ phận
+      description: |
+        Chỉ IT DO0005 được gọi. Thiết bị phải có mã bắt đầu bằng 915 hoặc IT0
+        và đang ở trạng thái 12. API chuyển thiết bị sang 13, cập nhật bộ phận
+        và người nhận, rồi ghi stock_out trong cùng giao dịch. Người thực hiện
+        trong log được lấy từ Bearer token.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [equ_no, user_no, dept_no]
+              properties:
+                equ_no: {type: string, example: '91503866'}
+                user_no: {type: string, minLength: 1, maxLength: 20, description: Mã nhân viên nhận, example: '10224'}
+                dept_no: {type: string, minLength: 1, maxLength: 20, example: DO0062}
+      responses:
+        '200':
+          description: Thiết bị đã xuất kho và lịch sử đã được lưu.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: {type: boolean, enum: [true]}
+                  message: {type: string, example: Đã xuất kho thiết bị}
+                  data:
+                    type: object
+                    required: [equ_no, equ_status, user_no, dept_no, log_id]
+                    properties:
+                      equ_no: {type: string, example: '91503866'}
+                      equ_status: {type: integer, enum: [13]}
+                      user_no: {type: string, example: '10224'}
+                      dept_no: {type: string, example: DO0062}
+                      log_id: {type: integer, example: 42}
+        '400':
+          description: Dữ liệu không hợp lệ hoặc người nhận không thuộc phòng ban được chọn.
+        '401':
+          description: Thiếu Bearer token hoặc phiên đăng nhập không hợp lệ.
+        '403':
+          description: Chỉ bộ phận IT DO0005 được xuất kho.
+        '404':
+          description: Không tìm thấy thiết bị.
+        '409':
+          description: Thiết bị không còn ở trạng thái 12 hoặc dữ liệu liên kết không hợp lệ.
+        '503':
+          description: Cấu hình xác thực JWT chưa hợp lệ.
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /api/warehouse/logs:
     get:
       operationId: listWarehouseITLogs
