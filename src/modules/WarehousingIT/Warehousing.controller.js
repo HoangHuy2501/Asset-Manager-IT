@@ -59,3 +59,9 @@ exports.CountAllocate = async (req, res, next) => {
         return next(error)
     }
 }
+
+// Xuất thiết bị từ kho IT cho người nhận và phòng ban được chọn.
+exports.StockOutDevice = async (req, res) => {
+    const data = await WarehouseITService.StockOutDevice(req.user.user_no, req.body);
+    return res.json(ApiSuccess.updated('Đã xuất kho thiết bị', data));
+};
