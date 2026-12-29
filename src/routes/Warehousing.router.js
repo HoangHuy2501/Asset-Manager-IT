@@ -17,4 +17,5 @@ router.get('/logs', authenticate, asyncHandler(WarehousingController.GetWarehous
 router.post('/stock-in', authenticate, asyncHandler(WarehousingController.StockInDevice), handleApiError);
 router.get('/ReissuanceTrendByMonth', authenticate, asyncHandler(WarehousingController.ReissuanceTrendByMonth))
 router.get('/allocate', authenticate, asyncHandler(WarehousingController.CountAllocate))
+router.post('/stock-out', authenticate, asyncHandler(WarehousingController.StockOutDevice), handleApiError);
 module.exports = router;
