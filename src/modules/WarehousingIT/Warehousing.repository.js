@@ -12,7 +12,7 @@ class WarehouseingITRepository {
                 from eqm_bas 
                 where left(equ_no,3) in ('915','IT0') and equ_status=12 ORDER BY equ_no ASC;
             `);
-        return result.recordset[0];
+        return result.recordset;
     }
     // đếm các thiết bị trạng thái 12, nhập hôm nay và xuất hôm nay
     async DashboardWarehouseCount() {
