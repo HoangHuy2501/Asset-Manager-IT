@@ -528,8 +528,8 @@ paths:
       description: |
         Chỉ IT DO0005 được gọi. Thiết bị phải có mã bắt đầu bằng 915 hoặc IT0
         và đang ở trạng thái 12. API chuyển thiết bị sang 13, cập nhật bộ phận
-        và người nhận, rồi ghi stock_out trong cùng giao dịch. Người thực hiện
-        trong log được lấy từ Bearer token.
+        đích, rồi ghi stock_out trong cùng giao dịch. Dùng một user_no từ Bearer
+        token cho emp_no, modify_user và lịch sử xuất kho.
       security:
         - bearerAuth: []
       requestBody:
@@ -538,10 +538,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [equ_no, user_no, dept_no]
+              required: [equ_no, dept_no]
               properties:
                 equ_no: {type: string, example: '91503866'}
-                user_no: {type: string, minLength: 1, maxLength: 20, description: Mã nhân viên nhận, example: '10224'}
                 dept_no: {type: string, minLength: 1, maxLength: 20, example: DO0062}
       responses:
         '200':
@@ -564,7 +563,7 @@ paths:
                       dept_no: {type: string, example: DO0062}
                       log_id: {type: integer, example: 42}
         '400':
-          description: Dữ liệu không hợp lệ hoặc người nhận không thuộc phòng ban được chọn.
+          description: Dữ liệu không hợp lệ hoặc phòng ban được chọn không tồn tại.
         '401':
           description: Thiếu Bearer token hoặc phiên đăng nhập không hợp lệ.
         '403':
