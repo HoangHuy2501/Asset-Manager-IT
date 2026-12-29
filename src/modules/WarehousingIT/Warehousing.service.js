@@ -75,3 +75,33 @@ exports.ListWarehouseLogs = async ({ page, pageSize, from_date, to_date }) => {
 
 // Lấy số lượt cấp lại bộ phận theo tháng.
 exports.ReissuanceTrendByMonth = () => WarehouseITRepository.ReissuanceTrendByMonth();
+
+// Kiểm tra quyền IT và thông tin bàn giao trước khi xuất kho.
+exports.StockOutDevice = async (actor, body) => {
+    if (!await AuthRepository.isIT(actor)) {
+        throw ApiError.Forbidden('Chỉ bộ phận IT được xuất kho thiết bị');
+    }
+
+    const { equ_no, user_no, dept_no } = body ?? {};
+    if (typeof equ_no !== 'string' || !/^(915|IT0)/i.test(equ_no.trim())) {
+        throw ApiError.BadRequest('Mã thiết bị phải bắt đầu bằng 915 hoặc IT0');
+    }
+    if ([user_no, dept_no].some(value => typeof value !== 'string' || !value.trim() || value.trim().length > 20)) {
+        throw ApiError.BadRequest('Cần gửi mã người nhận và mã phòng ban hợp lệ');
+    }
+
+    try {
+        return await WarehouseITRepository.StockOutDevice({
+            equNo: equ_no.trim(),
+            recipientNo: user_no.trim(),
+            deptNo: dept_no.trim(),
+            actor
+        });
+    } catch (error) {
+        if (error.number === 51144) throw ApiError.NotFound('Không tìm thấy thiết bị');
+        if (error.number === 51145) throw ApiError.Conflict('Thiết bị không còn ở trạng thái 12');
+        if (error.number === 51146) throw ApiError.BadRequest('Người nhận không thuộc phòng ban được chọn');
+        if (error.number === 547) throw ApiError.Conflict('Không thể xuất kho do thông tin liên kết không hợp lệ');
+        throw error;
+    }
+};
