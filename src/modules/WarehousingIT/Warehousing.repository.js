@@ -159,5 +159,56 @@ class WarehouseingITRepository {
         `);
         return result.recordset;
     }
+    // Bàn giao thiết bị và ghi lịch sử xuất kho trong cùng giao dịch.
+    async StockOutDevice({ equNo, deptNo, userNo }) {
+        const pool = await getPool();
+        const result = await pool.request()
+            .input('equ_no', sql.VarChar(sql.MAX), equNo)
+            .input('dept_no', sql.VarChar(20), deptNo)
+            .input('user_no', sql.VarChar(20), userNo)
+            .query(`
+                SET XACT_ABORT ON;
+
+                BEGIN TRY
+                    BEGIN TRANSACTION;
+
+                    IF NOT EXISTS (SELECT 1 FROM dbo.bas_dept WHERE dept_no = @dept_no)
+                        THROW 51146, 'Destination department not found', 1;
+
+                    UPDATE dbo.eqm_bas
+                    SET equ_status = 13,
+                        dept_no = @dept_no,
+                        emp_no = @user_no,
+                        modify_user = @user_no,
+                        modify_date = SYSDATETIME()
+                    WHERE equ_no = @equ_no
+                      AND equ_status = 12
+                      AND LEFT(equ_no, 3) IN ('915', 'IT0');
+
+                    IF @@ROWCOUNT = 0
+                    BEGIN
+                        IF EXISTS (SELECT 1 FROM dbo.eqm_bas WHERE equ_no = @equ_no)
+                            THROW 51145, 'Equipment is not available for stock-out', 1;
+                        THROW 51144, 'Equipment not found', 1;
+                    END;
+
+                    INSERT INTO dbo.asm_log_warehouseIT (device_no, user_no, dept_no, [status])
+                    SELECT equ_no, @user_no, @dept_no, 'stock_out'
+                    FROM dbo.eqm_bas
+                    WHERE equ_no = @equ_no;
+
+                    DECLARE @log_id int = CONVERT(int, SCOPE_IDENTITY());
+                    COMMIT TRANSACTION;
+
+                    SELECT @equ_no AS equ_no, 13 AS equ_status, @user_no AS user_no,
+                           @dept_no AS dept_no, @log_id AS log_id;
+                END TRY
+                BEGIN CATCH
+                    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+                    THROW;
+                END CATCH;
+            `);
+        return result.recordset[0];
+    }
 }
 module.exports = new WarehouseingITRepository()
